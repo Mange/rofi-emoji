@@ -1,5 +1,9 @@
 # Development Version
 
+## Added
+
+- Nix Flake support.
+
 ## Changed
 
 - Updated [`emoji-data`][emoji-data] to [version 2.8][emoji-data-2.8], adding

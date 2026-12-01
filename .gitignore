@@ -1,3 +1,4 @@
+# Autoconf etc. files
 build/
 *.m4
 configure
@@ -13,5 +14,9 @@ missing
 test-driver
 .deps
 
+# C development tools
 compile_commands.json
 .ccls-cache/
+
+# Nix Flake outputs
+result
