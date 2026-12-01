@@ -1,6 +1,9 @@
 # Development Version
 
-- Nothing yet.
+## Changed
+
+- Updated [`emoji-data`][emoji-data] to [version 2.8][emoji-data-2.8], adding
+  more emojis (Emoji 17.0 + 18.0) and better keywords.
 
 # Version 4.1.0 (2005-04-04)
 
@@ -226,4 +229,5 @@ Initial release with Unicode 11.0.
 [emoji-data-2.5]: https://github.com/Mange/emoji-data/releases/tag/v2.5
 [emoji-data-2.6]: https://github.com/Mange/emoji-data/releases/tag/v2.6
 [emoji-data-2.7]: https://github.com/Mange/emoji-data/releases/tag/v2.7
+[emoji-data-2.8]: https://github.com/Mange/emoji-data/releases/tag/v2.8
 [jones-josh]: https://github.com/jones-josh
