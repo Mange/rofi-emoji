@@ -113,7 +113,7 @@ char **build_keyword_list(const char *keywords_str, const char *name) {
   // Build keyword list. Skip entries that are identical to the name as they
   // will just be redundant.
   char *name_casefold = g_utf8_casefold(name, -1);
-  GPtrArray *kw_array = g_ptr_array_new();
+  GPtrArray *kw_array = g_ptr_array_new_with_free_func(g_free);
   char **keywords;
 
   keywords = g_strsplit(keywords_str, "|", -1);
@@ -165,6 +165,7 @@ Emoji *parse_emoji_from_line(const char *line) {
   cleanup(subgroup);
 
   char **keywords = build_keyword_list(keywords_str, name);
+  g_free(keywords_str);
 
   Emoji *emoji = emoji_new(bytes, name, group, subgroup, keywords);
   return emoji;
