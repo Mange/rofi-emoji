@@ -82,27 +82,37 @@ int scan_line(const char *line, char **bytes, char **name, char **group,
   cursor = scan_until('\t', cursor, group);
   if (*group == NULL) {
     g_free(*bytes);
+    *bytes = NULL;
     return 0;
   }
   cursor = scan_until('\t', cursor, subgroup);
   if (*subgroup == NULL) {
     g_free(*bytes);
+    *bytes = NULL;
     g_free(*group);
+    *group = NULL;
     return 0;
   }
   cursor = scan_until('\t', cursor, name);
   if (*name == NULL) {
     g_free(*bytes);
+    *bytes = NULL;
     g_free(*group);
+    *group = NULL;
     g_free(*subgroup);
+    *subgroup = NULL;
     return 0;
   }
   cursor = scan_until('\n', cursor, keywords);
   if (*keywords == NULL) {
     g_free(*bytes);
+    *bytes = NULL;
     g_free(*group);
+    *group = NULL;
     g_free(*subgroup);
+    *subgroup = NULL;
     g_free(*name);
+    *name = NULL;
     return 0;
   }
 
