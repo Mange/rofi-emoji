@@ -71,7 +71,11 @@ ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
     return MODE_EXIT;
   }
 
-  return text_adapter_action("copy", pd, codepoint(emoji->bytes));
+  char *cp = codepoint(emoji->bytes);
+  ModeMode result = text_adapter_action("copy", pd, cp);
+  g_free(cp);
+
+  return result;
 }
 
 ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {

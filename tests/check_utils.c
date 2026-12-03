@@ -190,9 +190,19 @@ START_TEST(test_tokenize_search_repeated_filters) {
 END_TEST
 
 START_TEST(test_codepoint) {
-  ck_assert_str_eq(codepoint("A"), "U+0041");
-  ck_assert_str_eq(codepoint("🙃"), "U+1F643");
-  ck_assert_str_eq(codepoint("🇸🇪"), "U+1F1F8 U+1F1EA");
+  char *cp = NULL;
+
+  cp = codepoint("A");
+  ck_assert_str_eq(cp, "U+0041");
+  g_free(cp);
+
+  cp = codepoint("🙃");
+  ck_assert_str_eq(cp, "U+1F643");
+  g_free(cp);
+
+  cp = codepoint("🇸🇪");
+  ck_assert_str_eq(cp, "U+1F1F8 U+1F1EA");
+  g_free(cp);
 }
 END_TEST
 
