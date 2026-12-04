@@ -21,8 +21,8 @@ emoji_la_LIBADD= @glib_LIBS@ @rofi_LIBS@ @cairo_LIBS@
 emoji_la_LDFLAGS= -module -avoid-version
 
 if HAVE_CHECK
-check_PROGRAMS = tests/check_utils tests/check_emoji tests/check_loader
-TESTS = tests/check_utils tests/check_emoji tests/check_loader
+check_PROGRAMS = tests/check_utils tests/check_emoji tests/check_loader tests/check_search
+TESTS = tests/check_utils tests/check_emoji tests/check_loader tests/check_search
 
 tests_check_utils_SOURCES = tests/check_utils.c src/utils.c
 tests_check_utils_CFLAGS = $(CFLAGS) $(CHECK_CFLAGS) @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@
@@ -35,6 +35,10 @@ tests_check_emoji_LDADD = $(LDFLAGS) $(CHECK_LIBS) @glib_LIBS@ @rofi_LIBS@ @cair
 tests_check_loader_SOURCES = tests/check_loader.c src/loader.c src/emoji.c src/utils.c
 tests_check_loader_CFLAGS = $(CFLAGS) $(CHECK_CFLAGS) @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@
 tests_check_loader_LDADD = $(LDFLAGS) $(CHECK_LIBS) @glib_LIBS@ @rofi_LIBS@ @cairo_LIBS@
+
+tests_check_search_SOURCES = tests/check_search.c src/search.c src/emoji.c src/utils.c src/formatter.c tests/rofi_stubs.c
+tests_check_search_CFLAGS = $(CFLAGS) $(CHECK_CFLAGS) @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@
+tests_check_search_LDADD = $(LDFLAGS) $(CHECK_LIBS) @glib_LIBS@ @rofi_LIBS@ @cairo_LIBS@
 else
 check_PROGRAMS =
 TESTS =

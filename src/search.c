@@ -16,8 +16,17 @@ void emoji_search_init(EmojiModePrivateData *pd) {
 
 void emoji_search_destroy(EmojiModePrivateData *pd) {
   g_strfreev(pd->search_matcher_strings);
-  helper_tokenize_free(pd->group_matchers);
-  helper_tokenize_free(pd->subgroup_matchers);
+  pd->search_matcher_strings = NULL;
+
+  if (pd->group_matchers != NULL) {
+    helper_tokenize_free(pd->group_matchers);
+    pd->group_matchers = NULL;
+  }
+
+  if (pd->subgroup_matchers != NULL) {
+    helper_tokenize_free(pd->subgroup_matchers);
+    pd->subgroup_matchers = NULL;
+  }
 }
 
 unsigned int emoji_search_get_num_entries(const EmojiModePrivateData *pd) {
@@ -70,6 +79,9 @@ char *emoji_search_preprocess_input(EmojiModePrivateData *pd,
   if (subgroup_query != NULL) {
     pd->subgroup_matchers = helper_tokenize(subgroup_query, FALSE);
   }
+
+  g_free(group_query);
+  g_free(subgroup_query);
 
   return query;
 }
