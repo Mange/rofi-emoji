@@ -1,5 +1,6 @@
 #include <glib.h>
 #include <rofi/helper.h>
+#include <string.h>
 
 #include "emoji.h"
 #include "utils.h"

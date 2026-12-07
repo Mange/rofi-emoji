@@ -1,4 +1,5 @@
 #include <glib.h>
+#include <string.h>
 
 // Must be included before other rofi includes.
 #include <rofi/mode.h>
@@ -72,19 +73,7 @@ static int emoji_mode_init(Mode *sw) {
     EmojiModePrivateData *pd = g_malloc0(sizeof(*pd));
     mode_set_private_data(sw, (void *)pd);
 
-    pd->emojis = NULL;
-    pd->selected_emoji = NULL;
-    pd->message = NULL;
-
-    // Search
     pd->search_default_action = INSERT_EMOJI;
-    pd->search_matcher_strings = NULL;
-    pd->format = NULL;
-    pd->group_matchers = NULL;
-    pd->subgroup_matchers = NULL;
-
-    // Menu
-    pd->menu_matcher_strings = NULL;
 
     char *format;
     if (find_arg_str("-emoji-format", &format)) {
@@ -201,7 +190,8 @@ static void emoji_mode_destroy(Mode *sw) {
     emoji_menu_destroy(pd);
 
     pd->selected_emoji = NULL; // Freed via the emojis list
-    g_ptr_array_free(pd->emojis, TRUE);
+
+    g_clear_pointer(&pd->emojis, g_ptr_array_unref);
 
     g_free(pd->message);
     g_free(pd->format);

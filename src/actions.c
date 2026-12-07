@@ -71,8 +71,10 @@ ModeMode output_emoji(EmojiModePrivateData *pd, unsigned int line) {
   }
 
   // Reuse Rofi's dmenu format settings and semantics.
-  char *format = "s";
-  find_arg_str("-format", &format);
+  char *custom_format = NULL;
+  find_arg_str("-format", &custom_format);
+
+  const char *format = (custom_format != NULL) ? custom_format : "s";
   rofi_output_formatted_line(format, emoji->bytes, line, "");
 
   return MODE_EXIT;
