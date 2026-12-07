@@ -83,7 +83,6 @@ int find_clipboard_adapter(const char *name, char **adapter, char **error) {
 
 int run_clipboard_adapter(const char *adapter, const char *action,
                           const char *text, char **error) {
-
   GPid child_pid;
   gint child_stdin;
   g_autoptr(GError) spawn_error = NULL;
@@ -116,17 +115,25 @@ int run_clipboard_adapter(const char *adapter, const char *action,
     return FALSE;
   }
 
-  FILE *stdin;
-  if (!(stdin = fdopen(child_stdin, "ab"))) {
+  FILE *child_stream;
+  child_stream = fdopen(child_stdin, "ab");
+  if (child_stream) {
+    fprintf(child_stream, "%s", text);
+    fclose(child_stream);
+  } else {
+    close(child_stdin);
+  }
+
+  // Always wait for the child process and clean it up, even if stdin failed to
+  // open.
+  int raw_status = -1;
+  pid_t wait_result = waitpid(child_pid, &raw_status, 0);
+  g_spawn_close_pid(child_pid);
+
+  if (child_stream == NULL) {
     *error = g_strdup("Failed to open child's stdin");
     return FALSE;
   }
-  fprintf(stdin, "%s", text);
-  fclose(stdin);
-
-  int raw_status = -1;
-  pid_t wait_result = waitpid(child_pid, &raw_status, WUNTRACED);
-  g_spawn_close_pid(child_pid);
 
   if (wait_result < 0) {
     *error = g_strdup_printf(
