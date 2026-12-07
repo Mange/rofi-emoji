@@ -36,9 +36,9 @@ FindDataFileResult find_emoji_file(char **path) {
     } else {
       return NOT_A_FILE;
     }
-  } else {
-    return find_data_file("all_emojis.txt", path);
   }
+
+  return find_data_file("all_emojis.txt", path);
 }
 
 static void get_emoji(EmojiModePrivateData *pd) {
@@ -185,19 +185,21 @@ static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
  */
 static void emoji_mode_destroy(Mode *sw) {
   EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
-  if (pd != NULL) {
-    emoji_search_destroy(pd);
-    emoji_menu_destroy(pd);
-
-    pd->selected_emoji = NULL; // Freed via the emojis list
-
-    g_clear_pointer(&pd->emojis, g_ptr_array_unref);
-
-    g_free(pd->message);
-    g_free(pd->format);
-    g_free(pd);
-    mode_set_private_data(sw, NULL);
+  if (pd == NULL) {
+    return;
   }
+
+  emoji_search_destroy(pd);
+  emoji_menu_destroy(pd);
+
+  pd->selected_emoji = NULL; // Freed via the emojis list
+
+  g_clear_pointer(&pd->emojis, g_ptr_array_unref);
+
+  g_free(pd->message);
+  g_free(pd->format);
+  g_free(pd);
+  mode_set_private_data(sw, NULL);
 }
 
 /**
