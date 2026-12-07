@@ -3,12 +3,20 @@
 ## Added
 
 - Nix Flake support.
+- More tests which exercises more of the plugin functions.
+  - I run these tests with an address sanitizer to catch memory issues.
 
 ## Changed
 
 - Bump Glib version requirement to >= 2.68.
 - Updated [`emoji-data`][emoji-data] to [version 2.8][emoji-data-2.8], adding
   more emojis (Emoji 17.0 + 18.0) and better keywords.
+
+## Fixed
+
+- Some smaller memory handling bugs.
+- Some smaller memory leaks.
+- Some resource handling issues during some error cases.
 
 # Version 4.1.0 (2025-04-04)
 
