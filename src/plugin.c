@@ -41,7 +41,7 @@ FindDataFileResult find_emoji_file(char **path) {
 }
 
 static void get_emoji(EmojiModePrivateData *pd) {
-  char *path;
+  char *path = NULL;
   FindDataFileResult result = find_emoji_file(&path);
 
   if (result == SUCCESS) {
