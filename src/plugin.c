@@ -17,6 +17,10 @@
 
 G_MODULE_EXPORT Mode mode;
 
+static inline int in_menu(const EmojiModePrivateData *pd) {
+  return pd->selected_emoji != NULL;
+}
+
 /*
  * Try to find the location of the emoji file by looking at command line
  * arguments and then falling back to the default filename in the XDG data
@@ -128,10 +132,11 @@ static int emoji_mode_init(Mode *sw) {
 static unsigned int emoji_mode_get_num_entries(const Mode *sw) {
   const EmojiModePrivateData *pd =
       (const EmojiModePrivateData *)mode_get_private_data(sw);
-  if (pd->selected_emoji == NULL) {
-    return emoji_search_get_num_entries(pd);
-  } else {
+
+  if (in_menu(pd)) {
     return emoji_menu_get_num_entries(pd);
+  } else {
+    return emoji_search_get_num_entries(pd);
   }
 }
 
@@ -175,12 +180,11 @@ static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
   }
 
   Action action = EXIT_SEARCH;
-  if (pd->selected_emoji == NULL) {
-    action = emoji_search_on_event(pd, event, selected_line);
-  } else {
+  if (in_menu(pd)) {
     action = emoji_menu_on_event(pd, event, selected_line);
+  } else {
+    action = emoji_search_on_event(pd, event, selected_line);
   }
-
   return perform_action(pd, action, selected_line);
 }
 
@@ -221,10 +225,10 @@ static char *emoji_get_message(const Mode *sw) {
     return g_strdup(pd->message);
   }
 
-  if (pd->selected_emoji == NULL) {
-    return emoji_search_get_message(pd);
-  } else {
+  if (in_menu(pd)) {
     return emoji_menu_get_message(pd);
+  } else {
+    return emoji_search_get_message(pd);
   }
 }
 
@@ -254,10 +258,10 @@ static char *emoji_get_display_value(const Mode *sw, unsigned int selected_line,
     return NULL;
   }
 
-  if (pd->selected_emoji == NULL) {
-    return emoji_search_get_display_value(pd, selected_line);
-  } else {
+  if (in_menu(pd)) {
     return emoji_menu_get_display_value(pd, selected_line);
+  } else {
+    return emoji_search_get_display_value(pd, selected_line);
   }
 }
 
@@ -274,19 +278,19 @@ static int emoji_token_match(const Mode *sw, rofi_int_matcher **tokens,
                              unsigned int index) {
   EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
 
-  if (pd->selected_emoji == NULL) {
-    return emoji_search_token_match(pd, tokens, index);
-  } else {
+  if (in_menu(pd)) {
     return emoji_menu_token_match(pd, tokens, index);
+  } else {
+    return emoji_search_token_match(pd, tokens, index);
   }
 }
 
 static char *emoji_preprocess_input(Mode *sw, const char *input) {
   EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
-  if (pd->selected_emoji == NULL) {
-    return emoji_search_preprocess_input(pd, input);
-  } else {
+  if (in_menu(pd)) {
     return emoji_menu_preprocess_input(pd, input);
+  } else {
+    return emoji_search_preprocess_input(pd, input);
   }
 }
 
