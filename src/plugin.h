@@ -6,7 +6,6 @@
 // Must be included before other rofi includes.
 #include <rofi/mode.h>
 
-#include "actions.h"
 #include "emoji.h"
 
 typedef enum {
@@ -15,6 +14,19 @@ typedef enum {
   SELECT_CUSTOM_1,
   EXIT,
 } Event;
+
+typedef enum {
+  NOOP,
+  INSERT_EMOJI,
+  INSERT_NO_COPY_EMOJI,
+  COPY_EMOJI,
+  OUTPUT_EMOJI,
+  COPY_NAME,
+  COPY_CODEPOINT,
+  OPEN_MENU,
+  EXIT_MENU,
+  EXIT_SEARCH,
+} Action;
 
 typedef struct {
   GPtrArray *emojis;

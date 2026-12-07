@@ -5,13 +5,101 @@
 // therefore cannot link the real implementations, so this file provides small
 // glib-only versions that mimic rofi's behavior closely enough for testing.
 
+#include <check.h>
 #include <glib.h>
 #include <stdarg.h>
 #include <string.h>
 
 #include <rofi/helper.h>
+#include <rofi/mode-private.h>
 #include <rofi/rofi-types.h>
 
+#include "rofi_stubs.h"
+
+void rofi_view_hide() {}
+
+/*
+ * Private data mocks.
+ */
+void *mode_get_private_data(const Mode *mode) { return mode->private_data; }
+void mode_set_private_data(Mode *mode, void *pd) { mode->private_data = pd; }
+
+/*
+ * Argument accessing mocks.
+ */
+static char **rofi_argv = NULL;
+static int rofi_argc = 0;
+
+char **_set_rofi_args(char **strv) {
+  char **old = rofi_argv;
+  rofi_argv = strv;
+  rofi_argc = g_strv_length(strv);
+  return old;
+}
+
+int find_arg(const char *const key) {
+  for (int i = 0; i < rofi_argc; i++) {
+    if (strcasecmp(rofi_argv[i], key) == 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+int find_arg_str(const char *const key, char **val) {
+  int index = find_arg(key);
+  if (index < 0 || index + 1 >= rofi_argc) {
+    return FALSE;
+  }
+
+  *val = rofi_argv[index + 1];
+  return TRUE;
+}
+
+/*
+ * Output mocks.
+ */
+typedef struct {
+  const char *format;
+  const char *string;
+  int selected_line;
+  const char *filter;
+} RofiOutput;
+static RofiOutput *_expected_rofi_output = NULL;
+
+void _expect_rofi_output(const char *format, const char *string,
+                         int selected_line, const char *filter) {
+  if (_expected_rofi_output != NULL) {
+    g_free(_expected_rofi_output);
+  }
+
+  _expected_rofi_output = g_new0(RofiOutput, 1);
+  _expected_rofi_output->format = format;
+  _expected_rofi_output->string = string;
+  _expected_rofi_output->selected_line = selected_line;
+  _expected_rofi_output->filter = filter;
+}
+
+void rofi_output_formatted_line(const char *format, const char *string,
+                                int selected_line, const char *filter) {
+
+  if (_expected_rofi_output == NULL) {
+    g_critical("Unexpected call to rofi_output_formatted_line");
+    return;
+  }
+
+  ck_assert_str_eq(format, _expected_rofi_output->format);
+  ck_assert_str_eq(string, _expected_rofi_output->string);
+  ck_assert_int_eq(selected_line, _expected_rofi_output->selected_line);
+  ck_assert_str_eq(filter, _expected_rofi_output->filter);
+
+  g_free(_expected_rofi_output);
+  _expected_rofi_output = NULL;
+}
+
+/*
+ * Other helpers.
+ */
 rofi_int_matcher **helper_tokenize(const char *input, int case_sensitive) {
   if (input == NULL) {
     return NULL;

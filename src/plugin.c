@@ -23,16 +23,13 @@ G_MODULE_EXPORT Mode mode;
  * directories.
  */
 FindDataFileResult find_emoji_file(char **path) {
-  if (find_arg("-emoji-file") >= 0) {
-    if (find_arg_str("-emoji-file", path)) {
-      if (g_file_test(*path, G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR)) {
-        return SUCCESS;
-      } else {
-        return NOT_A_FILE;
-      }
+  char *arg = NULL;
+  if (find_arg_str("-emoji-file", &arg)) {
+    *path = g_strdup(arg);
+    if (g_file_test(*path, G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR)) {
+      return SUCCESS;
     } else {
-      (*path) = NULL;
-      return CANNOT_DETERMINE_PATH;
+      return NOT_A_FILE;
     }
   } else {
     return find_data_file("all_emojis.txt", path);
@@ -41,8 +38,8 @@ FindDataFileResult find_emoji_file(char **path) {
 
 static void get_emoji(EmojiModePrivateData *pd) {
   char *path;
-
   FindDataFileResult result = find_emoji_file(&path);
+
   if (result == SUCCESS) {
     pd->emojis = read_emojis_from_file(path);
   } else {
@@ -55,6 +52,8 @@ static void get_emoji(EmojiModePrivateData *pd) {
     }
     pd->emojis = NULL;
   }
+
+  g_free(path);
 }
 
 /**
@@ -67,6 +66,7 @@ static void get_emoji(EmojiModePrivateData *pd) {
 static int emoji_mode_init(Mode *sw) {
   if (mode_get_private_data(sw) == NULL) {
     EmojiModePrivateData *pd = g_malloc0(sizeof(*pd));
+    mode_set_private_data(sw, (void *)pd);
 
     pd->emojis = NULL;
     pd->selected_emoji = NULL;
@@ -82,32 +82,28 @@ static int emoji_mode_init(Mode *sw) {
     // Menu
     pd->menu_matcher_strings = NULL;
 
-    if (find_arg("-emoji-format")) {
-      char *format;
-      if (find_arg_str("-emoji-format", &format)) {
-        // We want ownership of this data and not rely on a reference to global
-        // data.
-        pd->format = g_strdup(format);
-      }
+    char *format;
+    if (find_arg_str("-emoji-format", &format)) {
+      // We want ownership of this data and not rely on a reference to global
+      // data.
+      pd->format = g_strdup(format);
     }
 
-    if (find_arg("-emoji-mode")) {
-      char *format;
-      if (find_arg_str("-emoji-mode", &format)) {
-        if (strcmp(format, "insert") == 0) {
-          pd->search_default_action = INSERT_EMOJI;
-        } else if (strcmp(format, "copy") == 0) {
-          pd->search_default_action = COPY_EMOJI;
-        } else if (strcmp(format, "insert_no_copy") == 0) {
-          pd->search_default_action = INSERT_NO_COPY_EMOJI;
-        } else if (strcmp(format, "menu") == 0) {
-          pd->search_default_action = OPEN_MENU;
-        } else if (strcmp(format, "stdout") == 0) {
-          pd->search_default_action = OUTPUT_EMOJI;
-        } else {
-          g_critical("Invalid emoji-mode: %s. Falling back to insert.", format);
-          pd->search_default_action = INSERT_EMOJI;
-        }
+    char *mode;
+    if (find_arg_str("-emoji-mode", &mode)) {
+      if (strcmp(mode, "insert") == 0) {
+        pd->search_default_action = INSERT_EMOJI;
+      } else if (strcmp(mode, "copy") == 0) {
+        pd->search_default_action = COPY_EMOJI;
+      } else if (strcmp(mode, "insert_no_copy") == 0) {
+        pd->search_default_action = INSERT_NO_COPY_EMOJI;
+      } else if (strcmp(mode, "menu") == 0) {
+        pd->search_default_action = OPEN_MENU;
+      } else if (strcmp(mode, "stdout") == 0) {
+        pd->search_default_action = OUTPUT_EMOJI;
+      } else {
+        g_critical("Invalid emoji-mode: %s. Falling back to insert.", mode);
+        pd->search_default_action = INSERT_EMOJI;
       }
     }
 
@@ -118,7 +114,6 @@ static int emoji_mode_init(Mode *sw) {
 
     emoji_search_init(pd);
     emoji_menu_init(pd);
-    mode_set_private_data(sw, (void *)pd);
   }
   return TRUE;
 }

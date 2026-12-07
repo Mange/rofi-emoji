@@ -1,0 +1,3 @@
+😀	Smileys & Emotion	face-smiling	grinning face	cheerful | cheery | face | grin | grinning | happy | laugh | nice | smile | smiling | teeth
+😅	Smileys & Emotion	face-smiling	grinning face with sweat	cold | dejected | excited | face | grinning | mouth | nervous | open | smile | smiling | stress | stressed | sweat | sweat undefined | awkward | embarrassed
+😂	Smileys & Emotion	face-smiling	face with tears of joy	crying | face | feels | funny | haha | happy | hehe | hilarious | joy | laugh | lmao | lol | rofl | roflmao | tear | tears

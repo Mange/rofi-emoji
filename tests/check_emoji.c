@@ -30,7 +30,7 @@ START_TEST(test_new_and_free) {
 }
 END_TEST
 
-Suite *emoji_suite(void) {
+Suite *plugin_suite(void) {
   Suite *s;
   TCase *tc_model;
 
@@ -48,7 +48,7 @@ int main(void) {
   Suite *s;
   SRunner *sr;
 
-  s = emoji_suite();
+  s = plugin_suite();
   sr = srunner_create(s);
 
   srunner_run_all(sr, CK_VERBOSE);
