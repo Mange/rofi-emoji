@@ -206,11 +206,51 @@ START_TEST(test_codepoint) {
 }
 END_TEST
 
+START_TEST(test_find_data_file_in) {
+  const char *const data_dirs[] = {TEST_DATA_DIR "/first",
+                                   TEST_DATA_DIR "/second", NULL};
+
+  char *path = NULL;
+  FindDataFileResult result;
+
+  // Finds the file in the first directory.
+  result = find_data_file_in(data_dirs, "in-first", &path);
+  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/in-first");
+  g_clear_pointer(&path, g_free);
+
+  // Finds the file in the second directory.
+  result = find_data_file_in(data_dirs, "in-second", &path);
+  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_str_eq(path, TEST_DATA_DIR "/second/rofi-emoji/in-second");
+  g_clear_pointer(&path, g_free);
+
+  // Prefers the first directory if the file exists in both.
+  result = find_data_file_in(data_dirs, "in-both", &path);
+  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/in-both");
+  g_clear_pointer(&path, g_free);
+
+  // Passing empty list returns CANNOT_DETERMINE_PATH.
+  result = find_data_file_in(NULL, "in-first", &path);
+  ck_assert_int_eq(result, CANNOT_DETERMINE_PATH);
+  ck_assert_ptr_null(path);
+
+  // Non-existent file returns NOT_A_FILE, but still sets path to the expected
+  // path.
+  result = find_data_file_in(data_dirs, "does-not-exist", &path);
+  ck_assert_int_eq(result, NOT_A_FILE);
+  ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/does-not-exist");
+  g_clear_pointer(&path, g_free);
+}
+END_TEST
+
 Suite *utils_suite(void) {
   Suite *s;
   TCase *tc_core;
   TCase *tc_tokenize;
   TCase *tc_codepoint;
+  TCase *tc_paths;
 
   s = suite_create("Utils");
 
@@ -230,14 +270,21 @@ Suite *utils_suite(void) {
   tc_codepoint = tcase_create("Codepoint");
   tcase_add_test(tc_codepoint, test_codepoint);
 
+  tc_paths = tcase_create("Paths");
+  tcase_add_test(tc_paths, test_find_data_file_in);
+
   suite_add_tcase(s, tc_core);
   suite_add_tcase(s, tc_tokenize);
   suite_add_tcase(s, tc_codepoint);
+  suite_add_tcase(s, tc_paths);
 
   return s;
 }
 
 int main(void) {
+  g_setenv("XDG_DATA_DIRS", TEST_DATA_DIR "/first:" TEST_DATA_DIR "/second",
+           TRUE);
+
   int number_failed;
   Suite *s;
   SRunner *sr;

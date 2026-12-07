@@ -10,6 +10,11 @@
 
 FindDataFileResult find_data_file(const char *basename, char **path) {
   const char *const *data_dirs = g_get_system_data_dirs();
+  return find_data_file_in(data_dirs, basename, path);
+}
+
+FindDataFileResult find_data_file_in(const char *const *data_dirs,
+                                     const char *basename, char **path) {
   if (data_dirs == NULL) {
     return CANNOT_DETERMINE_PATH;
   }

@@ -16,6 +16,8 @@ typedef enum {
   CANNOT_DETERMINE_PATH = -1
 } FindDataFileResult;
 
+FindDataFileResult find_data_file_in(const char *const *data_dirs,
+                                     const char *basename, char **path);
 FindDataFileResult find_data_file(const char *basename, char **path);
 int find_clipboard_adapter(char **adapter, char **error);
 int run_clipboard_adapter(const char *action, const char *text, char **error);
