@@ -6,6 +6,7 @@
 
 ## Changed
 
+- Bump Glib version requirement to >= 2.68.
 - Updated [`emoji-data`][emoji-data] to [version 2.8][emoji-data-2.8], adding
   more emojis (Emoji 17.0 + 18.0) and better keywords.
 

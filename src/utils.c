@@ -56,8 +56,8 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
   return NOT_A_FILE;
 }
 
-int find_clipboard_adapter(char **adapter, char **error) {
-  FindDataFileResult result = find_data_file("clipboard-adapter.sh", adapter);
+int find_clipboard_adapter(const char *name, char **adapter, char **error) {
+  FindDataFileResult result = find_data_file(name, adapter);
 
   if (result == SUCCESS) {
     return TRUE;
@@ -74,24 +74,22 @@ int find_clipboard_adapter(char **adapter, char **error) {
     *error = g_strdup("Unexpected error");
   }
 
+  if (*adapter != NULL) {
+    g_free(*adapter);
+    *adapter = NULL;
+  }
   return FALSE;
 }
 
-int run_clipboard_adapter(const char *action, const char *text, char **error) {
-  char *adapter;
-  int ca_result = find_clipboard_adapter(&adapter, error);
-  if (ca_result != TRUE) {
-    return FALSE;
-  }
+int run_clipboard_adapter(const char *adapter, const char *action,
+                          const char *text, char **error) {
 
   GPid child_pid;
   gint child_stdin;
-  int exit_status = -1;
-  g_autoptr(GError) child_error = NULL;
-
-  g_spawn_async_with_pipes(
+  g_autoptr(GError) spawn_error = NULL;
+  int spawn_result = g_spawn_async_with_pipes_and_fds(
       /* working_directory */ NULL,
-      /* argv */ (char *[]){adapter, (char *)action, NULL},
+      /* argv */ (const char *[]){adapter, action, NULL},
       /* envp */ NULL,
 
       // G_SPAWN_DO_NOT_REAP_CHILD allows us to call waitpid and get the staus
@@ -100,44 +98,55 @@ int run_clipboard_adapter(const char *action, const char *text, char **error) {
 
       /* child_setup */ NULL,
       /* user_data */ NULL,
+      /* stdin_fd */ -1,
+      /* stdout_fd */ -1,
+      /* stderr_fd */ -1,
+      /* source_fds */ NULL,
+      /* target_fds */ NULL,
+      /* n_fds */ 0,
       /* child_pid */ &child_pid,
       /* standard_input */ &child_stdin,
       /* standard_output */ NULL,
       /* standard_error */ NULL,
-      /* error */ &child_error);
+      /* error */ &spawn_error);
 
-  if (child_error == NULL) {
-    FILE *stdin;
-    if (!(stdin = fdopen(child_stdin, "ab"))) {
-      *error = g_strdup_printf("Failed to open child's stdin");
-      return FALSE;
-    }
-    fprintf(stdin, "%s", text);
-    fclose(stdin);
-
-    pid_t res = waitpid(child_pid, &exit_status, WUNTRACED);
-    if (res < 0) {
-      *error = g_strdup_printf(
-          "Could not wait for child process (PID %i) to close", child_pid);
-      g_spawn_close_pid(child_pid);
-      return FALSE;
-    }
-    g_spawn_close_pid(child_pid);
-  }
-
-  if (child_error != NULL) {
+  if (!spawn_result) {
     *error = g_strdup_printf("Failed to run clipboard-adapter: %s",
-                             child_error->message);
+                             spawn_error->message);
     return FALSE;
   }
 
-  if (exit_status == 0) {
-    *error = NULL;
-    return TRUE;
-  } else {
-    *error = g_strdup_printf("clipboard-adapter exited with %d", exit_status);
+  FILE *stdin;
+  if (!(stdin = fdopen(child_stdin, "ab"))) {
+    *error = g_strdup("Failed to open child's stdin");
     return FALSE;
   }
+  fprintf(stdin, "%s", text);
+  fclose(stdin);
+
+  int raw_status = -1;
+  pid_t wait_result = waitpid(child_pid, &raw_status, WUNTRACED);
+  g_spawn_close_pid(child_pid);
+
+  if (wait_result < 0) {
+    *error = g_strdup_printf(
+        "Could not wait for child process (PID %i) to close", child_pid);
+    return FALSE;
+  }
+
+  if (WIFSIGNALED(raw_status)) {
+    *error = g_strdup_printf("clipboard-adapter was terminated by signal %d",
+                             WTERMSIG(raw_status));
+    return FALSE;
+  }
+
+  if (!WIFEXITED(raw_status) || WEXITSTATUS(raw_status) != 0) {
+    *error = g_strdup_printf("clipboard-adapter exited with %d",
+                             WEXITSTATUS(raw_status));
+    return FALSE;
+  }
+
+  return TRUE;
 }
 
 /*

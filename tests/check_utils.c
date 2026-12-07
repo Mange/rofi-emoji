@@ -245,11 +245,94 @@ START_TEST(test_find_data_file_in) {
 }
 END_TEST
 
+START_TEST(test_find_clipboard_adapter) {
+  int result;
+  char *adapter = NULL;
+  char *error = NULL;
+
+  //
+  // Finds the adapter in the second directory.
+  //
+  result = find_clipboard_adapter("clipboard-adapter.sh", &adapter, &error);
+  ck_assert_msg(result == TRUE, "find_clipboard_adapter returned FALSE: %s",
+                error);
+  ck_assert_str_eq(adapter,
+                   TEST_DATA_DIR "/second/rofi-emoji/clipboard-adapter.sh");
+  ck_assert_ptr_null(error);
+  g_clear_pointer(&adapter, g_free);
+
+  //
+  // Sets an error if adapter is not found.
+  //
+  result = find_clipboard_adapter("does-not-exist.sh", &adapter, &error);
+  ck_assert_int_eq(result, FALSE);
+  ck_assert_ptr_null(adapter);
+  ck_assert_ptr_nonnull(error);
+  // The first directory path is present in the error message.
+  char *expected_path = g_strdup_printf("<tt>%s</tt>", TEST_DATA_DIR
+                                        "/first/rofi-emoji/does-not-exist.sh");
+  ck_assert_ptr_nonnull(strstr(error, expected_path));
+  g_free(expected_path);
+  g_clear_pointer(&error, g_free);
+}
+END_TEST
+
+START_TEST(test_run_clipboard_adapter) {
+  // See adapter source code for the behaviors of each scenario.
+  char *adapter = TEST_DATA_DIR "/second/rofi-emoji/clipboard-adapter.sh";
+  char *error = NULL;
+  int result;
+
+  //
+  // Successful adapter call reads the emoji data correctly.
+  //
+  result = run_clipboard_adapter(adapter, "verify", "correct", &error);
+  ck_assert_msg(result == TRUE, "run_clipboard_adapter returned FALSE: %s",
+                error);
+  ck_assert_ptr_null(error);
+  // Sanity check: Wrong emoji contents fails verification.
+  result = run_clipboard_adapter(adapter, "verify", "wrong", &error);
+  ck_assert_int_eq(result, FALSE);
+  g_clear_pointer(&error, g_free);
+
+  //
+  // Adapter exiting with non-zero exit code is reported as an error.
+  //
+  result = run_clipboard_adapter(adapter, "fail1", "data", &error);
+  ck_assert_int_eq(result, FALSE);
+  ck_assert_str_eq(error, "clipboard-adapter exited with 1");
+  g_clear_pointer(&error, g_free);
+
+  result = run_clipboard_adapter(adapter, "fail2", "data", &error);
+  ck_assert_int_eq(result, FALSE);
+  ck_assert_str_eq(error, "clipboard-adapter exited with 2");
+  g_clear_pointer(&error, g_free);
+
+  //
+  // Handles pipes closing early.
+  //
+  result = run_clipboard_adapter(adapter, "die", "data", &error);
+  ck_assert_int_eq(result, FALSE);
+  ck_assert_ptr_nonnull(error);
+  g_clear_pointer(&error, g_free);
+
+  //
+  // Failing to execute is an error.
+  //
+  result =
+      run_clipboard_adapter("does-not-exist.sh", "verify", "correct", &error);
+  ck_assert_int_eq(result, FALSE);
+  ck_assert_ptr_nonnull(error);
+  g_clear_pointer(&error, g_free);
+}
+END_TEST
+
 Suite *utils_suite(void) {
   Suite *s;
   TCase *tc_core;
   TCase *tc_tokenize;
   TCase *tc_codepoint;
+  TCase *tc_clipboard;
   TCase *tc_paths;
 
   s = suite_create("Utils");
@@ -270,12 +353,17 @@ Suite *utils_suite(void) {
   tc_codepoint = tcase_create("Codepoint");
   tcase_add_test(tc_codepoint, test_codepoint);
 
+  tc_clipboard = tcase_create("Clipboard");
+  tcase_add_test(tc_clipboard, test_find_clipboard_adapter);
+  tcase_add_test(tc_clipboard, test_run_clipboard_adapter);
+
   tc_paths = tcase_create("Paths");
   tcase_add_test(tc_paths, test_find_data_file_in);
 
   suite_add_tcase(s, tc_core);
   suite_add_tcase(s, tc_tokenize);
   suite_add_tcase(s, tc_codepoint);
+  suite_add_tcase(s, tc_clipboard);
   suite_add_tcase(s, tc_paths);
 
   return s;

@@ -18,12 +18,25 @@ Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
 
 ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
                              const char *text) {
-  if (run_clipboard_adapter(action, text, &(pd->message))) {
-    return MODE_EXIT;
-  } else {
-    // Copying failed, reload dialog to show error message in pd->message.
-    return RELOAD_DIALOG;
+  char *adapter = NULL;
+
+  // Clear old message first to allow new actions to set it.
+  if (pd->message != NULL) {
+    g_free(pd->message);
+    pd->message = NULL;
   }
+
+  if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter,
+                              &(pd->message))) {
+    return RELOAD_DIALOG; // Show message to user.
+  }
+
+  if (!run_clipboard_adapter(adapter, action, text, &(pd->message))) {
+    return RELOAD_DIALOG; // Show message to user.
+  }
+
+  g_free(adapter);
+  return MODE_EXIT;
 }
 
 ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
