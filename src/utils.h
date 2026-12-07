@@ -28,6 +28,6 @@ void capitalize(char *text);
 void tokenize_search(const char *input, char **query, char **group_query,
                      char **subgroup_query);
 
-char *codepoint(char *bytes);
+char *codepoint(const char *bytes);
 
 #endif // UTILS_H

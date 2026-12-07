@@ -157,25 +157,6 @@ int run_clipboard_adapter(const char *adapter, const char *action,
 }
 
 /*
- * Strips each string inside of a null-terminated list of char*.
- *
- * The list is modified in-place.
- */
-void strip_strv(char **in) {
-  if (in == NULL) {
-    return;
-  }
-
-  int i = 0;
-  char *str = in[i];
-
-  while (str != NULL) {
-    g_strstrip(str);
-    str = in[++i];
-  }
-}
-
-/*
  * Makes the first ASCII character in the string uppercase by modifying it
  * in-place.
  *
@@ -240,7 +221,7 @@ void tokenize_search(const char *input, char **query, char **group_query,
   const char *current = input;
 
   while (*current != '\0') {
-    char *index = strchr(current, ' ');
+    const char *index = strchr(current, ' ');
 
     if (index == NULL) {
       // No more spaces, so rest of input is a single word.
@@ -299,7 +280,7 @@ void tokenize_search(const char *input, char **query, char **group_query,
   g_strstrip(*query);
 }
 
-char *codepoint(char *bytes) {
+char *codepoint(const char *bytes) {
   int added = 0;
   GString *str = g_string_new("");
 
@@ -309,14 +290,12 @@ char *codepoint(char *bytes) {
     }
 
     gunichar c = g_utf8_get_char_validated(bytes, -1);
-    if (c == -1) { // Not valid
+    if (c == (gunichar)-1) { // Not valid
       g_string_append(str, "U+INVALID");
-    } else if (c == -2) { // Incomplete
+    } else if (c == (gunichar)-2) { // Incomplete
       g_string_append(str, "U+INCOMPLETE");
     } else {
-      char *formatted = g_strdup_printf("U+%04X", c);
-      g_string_append(str, formatted);
-      g_free(formatted);
+      g_string_append_printf(str, "U+%04X", c);
     }
     added++;
     bytes = g_utf8_find_next_char(bytes, NULL);
