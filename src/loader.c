@@ -6,8 +6,6 @@
 #include "loader.h"
 #include "utils.h"
 
-#define MAX_LINE_LENGTH 1024
-
 // Copies the text from the `input` string up until (but not including) the
 // next `until` character into a newly allocated buffer at `result`. You need
 // to free `result` when you are done with it.
@@ -39,20 +37,22 @@ GPtrArray *read_emojis_from_file(const char *path) {
     return NULL;
   }
 
-  char line[MAX_LINE_LENGTH];
-
-  GPtrArray *list = g_ptr_array_sized_new(512);
+  GPtrArray *list = g_ptr_array_sized_new(8192);
   g_ptr_array_set_free_func(list, array_emoji_free_item);
 
-  while (fgets(line, MAX_LINE_LENGTH, file) != NULL) {
+  char *line = malloc(512);
+  size_t line_capacity = 512;
+  ssize_t nread = -1;
+
+  while ((nread = getline(&line, &line_capacity, file)) != -1) {
     Emoji *emoji = parse_emoji_from_line(line);
     if (emoji == NULL) {
       break;
     }
     g_ptr_array_add(list, emoji);
   }
-
   fclose(file);
+  free(line);
 
   return list;
 }

@@ -67,17 +67,40 @@ START_TEST(test_emoji_parse_skip_redundant_keywords) {
 }
 END_TEST
 
+START_TEST(test_load_from_file) {
+  const char *path = TEST_DATA_DIR "/second/rofi-emoji/one_emoji.txt";
+  GPtrArray *list = read_emojis_from_file(path);
+
+  ck_assert_ptr_nonnull(list);
+  ck_assert_int_eq(list->len, 1);
+
+  Emoji *emoji = g_ptr_array_index(list, 0);
+  ck_assert_str_eq(emoji->name, "Face with tears of joy");
+
+  g_ptr_array_free(list, TRUE);
+}
+END_TEST
+
 Suite *loader_suite(void) {
   Suite *s;
-  TCase *tc_core;
+  TCase *tc_scan;
+  TCase *tc_parse;
+  TCase *tc_load;
 
   s = suite_create("Loader");
-  tc_core = tcase_create("Core");
+  tc_scan = tcase_create("Scan");
+  tcase_add_test(tc_scan, test_scan_until);
 
-  tcase_add_test(tc_core, test_scan_until);
-  tcase_add_test(tc_core, test_emoji_parse_line);
-  tcase_add_test(tc_core, test_emoji_parse_skip_redundant_keywords);
-  suite_add_tcase(s, tc_core);
+  tc_parse = tcase_create("Parse");
+  tcase_add_test(tc_scan, test_emoji_parse_line);
+  tcase_add_test(tc_scan, test_emoji_parse_skip_redundant_keywords);
+
+  tc_load = tcase_create("Load");
+  tcase_add_test(tc_load, test_load_from_file);
+
+  suite_add_tcase(s, tc_scan);
+  suite_add_tcase(s, tc_parse);
+  suite_add_tcase(s, tc_load);
 
   return s;
 }
