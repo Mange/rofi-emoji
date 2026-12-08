@@ -21,28 +21,26 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
 
   // Store first path in case file cannot be found; this path will then be the
   // path reported to the user in the error message.
-  char *first_path = NULL;
+  g_autofree char *first_path = NULL;
 
   int index = 0;
   char const *data_dir = data_dirs[index];
   while (1) {
-    char *current_path =
+    g_autofree char *current_path =
         g_build_filename(data_dir, "rofi-emoji", basename, NULL);
+
     if (current_path == NULL) {
       return CANNOT_DETERMINE_PATH;
     }
 
     if (g_file_test(current_path,
                     (G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR))) {
-      *path = current_path;
-      g_free(first_path);
+      *path = g_steal_pointer(&current_path);
       return SUCCESS;
     }
 
     if (first_path == NULL) {
-      first_path = current_path;
-    } else {
-      g_free(current_path);
+      first_path = g_steal_pointer(&current_path);
     }
 
     index += 1;
@@ -52,7 +50,7 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
     }
   }
 
-  *path = first_path;
+  *path = g_steal_pointer(&first_path);
   return NOT_A_FILE;
 }
 
@@ -61,7 +59,9 @@ int find_clipboard_adapter(const char *name, char **adapter, char **error) {
 
   if (result == SUCCESS) {
     return TRUE;
-  } else if (result == CANNOT_DETERMINE_PATH) {
+  }
+
+  if (result == CANNOT_DETERMINE_PATH) {
     *error = g_strdup("Failed to load clipboard-adapter file: The path could "
                       "not be determined");
   } else if (result == NOT_A_FILE) {
@@ -74,10 +74,7 @@ int find_clipboard_adapter(const char *name, char **adapter, char **error) {
     *error = g_strdup("Unexpected error");
   }
 
-  if (*adapter != NULL) {
-    g_free(*adapter);
-    *adapter = NULL;
-  }
+  g_clear_pointer(adapter, g_free);
   return FALSE;
 }
 
@@ -171,44 +168,43 @@ void capitalize(char *text) {
 }
 
 void append(char **dest, const char *addition) {
-  char *tmp;
   if (*dest == NULL) {
-    tmp = g_strdup(addition);
-  } else {
-    tmp = g_strconcat(*dest, addition, NULL);
+    *dest = g_strdup(addition);
+    return;
   }
+
+  char *new = g_strconcat(*dest, addition, NULL);
+
   g_free(*dest);
-  *dest = tmp;
+  *dest = new;
 }
 
 void appendn(char **dest, const char *addition, int n) {
-  char *tmp;
   if (*dest == NULL) {
-    tmp = g_strndup(addition, n);
-  } else {
-    char *copy = g_strndup(addition, n);
-    tmp = g_strconcat(*dest, copy, NULL);
-    g_free(copy);
+    *dest = g_strndup(addition, n);
+    return;
   }
+
+  g_autofree char *substr = g_strndup(addition, n);
+  char *new = g_strconcat(*dest, substr, NULL);
+
   g_free(*dest);
-  *dest = tmp;
+  *dest = new;
 }
 
 void replace(char **dest, const char *replacement) {
-  g_free(*dest);
+  g_clear_pointer(dest, g_free);
+
   if (replacement != NULL) {
     *dest = g_strdup(replacement);
-  } else {
-    *dest = NULL;
   }
 }
 
 void replacen(char **dest, const char *replacement, int n) {
-  g_free(*dest);
+  g_clear_pointer(dest, g_free);
+
   if (replacement != NULL) {
     *dest = g_strndup(replacement, n);
-  } else {
-    *dest = NULL;
   }
 }
 
@@ -275,14 +271,14 @@ void tokenize_search(const char *input, char **query, char **group_query,
   // Query must always be something
   if (*query == NULL) {
     *query = g_strdup("");
+  } else {
+    g_strstrip(*query);
   }
-
-  g_strstrip(*query);
 }
 
 char *codepoint(const char *bytes) {
   int added = 0;
-  GString *str = g_string_new("");
+  g_autoptr(GString) str = g_string_new("");
 
   while (bytes[0] != '\0') {
     if (added > 0) {
@@ -301,5 +297,5 @@ char *codepoint(const char *bytes) {
     bytes = g_utf8_find_next_char(bytes, NULL);
   }
 
-  return g_string_free(str, FALSE);
+  return g_string_free(g_steal_pointer(&str), FALSE);
 }

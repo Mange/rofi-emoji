@@ -3,6 +3,7 @@
 
 #include "actions.h"
 #include "plugin.h"
+#include "private_data.h"
 
 void emoji_menu_init(EmojiModePrivateData *pd);
 void emoji_menu_destroy(EmojiModePrivateData *pd);

@@ -42,26 +42,20 @@ char *emoji_menu_get_display_value(const EmojiModePrivateData *pd,
 }
 
 void emoji_menu_init(EmojiModePrivateData *pd) {
-  if (pd->menu_matcher_strings != NULL) {
-    emoji_menu_destroy(pd);
-  }
+  emoji_menu_destroy(pd);
 
   if (pd->selected_emoji != NULL) {
-    char **items = g_new(char *, NUM_MENU_ITEMS + 1);
+    char **items = g_new0(char *, NUM_MENU_ITEMS + 1);
     for (int i = 0; i < NUM_MENU_ITEMS; ++i) {
       items[i] = emoji_menu_get_display_value(pd, i);
     }
-    items[NUM_MENU_ITEMS] = NULL;
 
     pd->menu_matcher_strings = items;
   }
 }
 
 void emoji_menu_destroy(EmojiModePrivateData *pd) {
-  if (pd->menu_matcher_strings != NULL) {
-    g_strfreev(pd->menu_matcher_strings);
-    pd->menu_matcher_strings = NULL;
-  }
+  g_clear_pointer(&pd->menu_matcher_strings, g_strfreev);
 }
 
 unsigned int emoji_menu_get_num_entries(const EmojiModePrivateData *pd) {

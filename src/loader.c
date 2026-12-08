@@ -40,7 +40,7 @@ GPtrArray *read_emojis_from_file(const char *path) {
   GPtrArray *list = g_ptr_array_sized_new(8192);
   g_ptr_array_set_free_func(list, array_emoji_free_item);
 
-  char *line = malloc(512);
+  g_autofree char *line = g_malloc(512);
   size_t line_capacity = 512;
   ssize_t nread = -1;
 
@@ -52,131 +52,106 @@ GPtrArray *read_emojis_from_file(const char *path) {
     g_ptr_array_add(list, emoji);
   }
   fclose(file);
-  free(line);
 
   return list;
 }
 
-void cleanup(char *str) {
+void strip_and_capitalize(char *str) {
   g_strstrip(str);
   capitalize(str);
 }
 
 int scan_line(const char *line, char **bytes, char **name, char **group,
               char **subgroup, char **keywords) {
+  // If something failed, then all outputs should be null.
   *bytes = NULL;
   *group = NULL;
   *subgroup = NULL;
   *name = NULL;
   *keywords = NULL;
 
-  const char *cursor = line;
-
   // Each line in the file has this format:
   // [bytes]\t[group]\t[subgroup]\t[keywords_str]
+  const char *cursor = line;
 
-  cursor = scan_until('\t', cursor, bytes);
-  if (*bytes == NULL) {
-    return 0;
-  }
-  cursor = scan_until('\t', cursor, group);
-  if (*group == NULL) {
-    g_free(*bytes);
-    *bytes = NULL;
-    return 0;
-  }
-  cursor = scan_until('\t', cursor, subgroup);
-  if (*subgroup == NULL) {
-    g_free(*bytes);
-    *bytes = NULL;
-    g_free(*group);
-    *group = NULL;
-    return 0;
-  }
-  cursor = scan_until('\t', cursor, name);
-  if (*name == NULL) {
-    g_free(*bytes);
-    *bytes = NULL;
-    g_free(*group);
-    *group = NULL;
-    g_free(*subgroup);
-    *subgroup = NULL;
-    return 0;
-  }
-  cursor = scan_until('\n', cursor, keywords);
-  if (*keywords == NULL) {
-    g_free(*bytes);
-    *bytes = NULL;
-    g_free(*group);
-    *group = NULL;
-    g_free(*subgroup);
-    *subgroup = NULL;
-    g_free(*name);
-    *name = NULL;
-    return 0;
-  }
+  g_autofree char *bytes_str = NULL;
+  g_autofree char *group_str = NULL;
+  g_autofree char *subgroup_str = NULL;
+  g_autofree char *name_str = NULL;
+  g_autofree char *keywords_str = NULL;
 
-  return 1;
+  cursor = scan_until('\t', cursor, &bytes_str);
+  if (bytes_str == NULL) {
+    return FALSE;
+  }
+  g_strstrip(bytes_str);
+
+  cursor = scan_until('\t', cursor, &group_str);
+  if (group_str == NULL) {
+    return FALSE;
+  }
+  strip_and_capitalize(group_str);
+
+  cursor = scan_until('\t', cursor, &subgroup_str);
+  if (subgroup_str == NULL) {
+    return FALSE;
+  }
+  strip_and_capitalize(subgroup_str);
+
+  cursor = scan_until('\t', cursor, &name_str);
+  if (name_str == NULL) {
+    return FALSE;
+  }
+  strip_and_capitalize(name_str);
+
+  cursor = scan_until('\n', cursor, &keywords_str);
+  if (keywords_str == NULL) {
+    return FALSE;
+  }
+  g_strstrip(keywords_str);
+
+  *bytes = g_steal_pointer(&bytes_str);
+  *group = g_steal_pointer(&group_str);
+  *subgroup = g_steal_pointer(&subgroup_str);
+  *name = g_steal_pointer(&name_str);
+  *keywords = g_steal_pointer(&keywords_str);
+  return TRUE;
 }
 
 char **build_keyword_list(const char *keywords_str, const char *name) {
   // Build keyword list. Skip entries that are identical to the name as they
   // will just be redundant.
-  char *name_casefold = g_utf8_casefold(name, -1);
-  GPtrArray *kw_array = g_ptr_array_new_with_free_func(g_free);
-  char **keywords;
-
-  keywords = g_strsplit(keywords_str, "|", -1);
+  g_autofree char *name_casefold = g_utf8_casefold(name, -1);
+  g_autoptr(GStrvBuilder) builder = g_strv_builder_new();
+  g_auto(GStrv) keywords = g_strsplit(keywords_str, "|", -1);
 
   for (int i = 0; keywords[i] != NULL; i++) {
     char *keyword = keywords[i];
-    cleanup(keyword);
-    char *keyword_casefold = g_utf8_casefold(keyword, -1);
+    strip_and_capitalize(keyword);
+    g_autofree char *keyword_casefold = g_utf8_casefold(keyword, -1);
 
     if (strcmp(name_casefold, keyword_casefold) != 0) {
-      g_ptr_array_add(kw_array, g_strdup(keyword));
+      g_strv_builder_add(builder, keyword);
     }
-
-    g_free(keyword_casefold);
   }
 
-  // Original keywords can now be freed and replaced with the built list (which
-  // is cleaned up and has no keywords equal to the name).
-  g_strfreev(keywords);
-
-  keywords = g_new(char *, kw_array->len + 1);
-  for (int i = 0; i < kw_array->len; i++) {
-    keywords[i] = g_strdup(g_ptr_array_index(kw_array, i));
-  }
-  keywords[kw_array->len] = NULL;
-
-  g_ptr_array_free(kw_array, TRUE);
-  g_free(name_casefold);
-
-  return keywords;
+  return g_strv_builder_end(builder);
 }
 
 Emoji *parse_emoji_from_line(const char *line) {
-  const char *cursor = line;
+  g_autofree char *bytes = NULL;
+  g_autofree char *group = NULL;
+  g_autofree char *subgroup = NULL;
+  g_autofree char *name = NULL;
+  g_autofree char *keywords_str = NULL;
 
-  char *bytes = NULL;
-  char *group = NULL;
-  char *subgroup = NULL;
-  char *name = NULL;
-  char *keywords_str = NULL;
-
-  if (!scan_line(cursor, &bytes, &name, &group, &subgroup, &keywords_str)) {
+  if (!scan_line(line, &bytes, &name, &group, &subgroup, &keywords_str)) {
     return NULL;
   }
 
-  g_strstrip(bytes);
-  cleanup(name);
-  cleanup(group);
-  cleanup(subgroup);
-
   char **keywords = build_keyword_list(keywords_str, name);
-  g_free(keywords_str);
-
-  Emoji *emoji = emoji_new(bytes, name, group, subgroup, keywords);
+  Emoji *emoji = emoji_new_owned(
+      g_steal_pointer(&bytes), g_steal_pointer(&name), g_steal_pointer(&group),
+      g_steal_pointer(&subgroup), keywords);
   return emoji;
 }

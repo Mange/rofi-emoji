@@ -105,8 +105,8 @@ rofi_int_matcher **helper_tokenize(const char *input, int case_sensitive) {
     return NULL;
   }
 
-  char **parts = g_strsplit_set(input, " \t\n", -1);
-  GPtrArray *tokens = g_ptr_array_new();
+  g_auto(GStrv) parts = g_strsplit_set(input, " \t\n", -1);
+  g_autoptr(GPtrArray) tokens = g_ptr_array_new();
 
   for (char **part = parts; *part != NULL; part++) {
     const char *text = *part;
@@ -120,26 +120,22 @@ rofi_int_matcher **helper_tokenize(const char *input, int case_sensitive) {
       text++;
     }
 
-    char *escaped = g_regex_escape_string(text, -1);
+    g_autofree char *escaped = g_regex_escape_string(text, -1);
     GRegexCompileFlags flags = case_sensitive ? 0 : G_REGEX_CASELESS;
 
     rofi_int_matcher *matcher = g_new0(rofi_int_matcher, 1);
     matcher->regex = g_regex_new(escaped, flags, 0, NULL);
     matcher->invert = invert;
-    g_free(escaped);
 
     g_ptr_array_add(tokens, matcher);
   }
 
-  g_strfreev(parts);
-
   if (tokens->len == 0) {
-    g_ptr_array_free(tokens, TRUE);
     return NULL;
   }
 
   g_ptr_array_add(tokens, NULL);
-  return (rofi_int_matcher **)g_ptr_array_free(tokens, FALSE);
+  return (rofi_int_matcher **)g_ptr_array_free(g_steal_pointer(&tokens), FALSE);
 }
 
 void helper_tokenize_free(rofi_int_matcher **tokens) {
@@ -197,9 +193,8 @@ static gboolean replace_placeholders(GString *out, const char *str,
   while (str < end) {
     size_t len = placeholder_length(str);
     if (len > 0 && str + len <= end) {
-      char *key = g_strndup(str, len);
+      g_autofree char *key = g_strndup(str, len);
       const char *value = g_hash_table_lookup(values, key);
-      g_free(key);
 
       if (value != NULL) {
         g_string_append(out, value);
@@ -218,7 +213,7 @@ static gboolean replace_placeholders(GString *out, const char *str,
 }
 
 char *helper_string_replace_if_exists(char *string, ...) {
-  GHashTable *values = g_hash_table_new(g_str_hash, g_str_equal);
+  g_autoptr(GHashTable) values = g_hash_table_new(g_str_hash, g_str_equal);
 
   va_list args;
   va_start(args, string);
@@ -231,7 +226,7 @@ char *helper_string_replace_if_exists(char *string, ...) {
   }
   va_end(args);
 
-  GString *out = g_string_new(NULL);
+  g_autoptr(GString) out = g_string_new(NULL);
   const char *str = string;
 
   while (*str != '\0') {
@@ -242,11 +237,10 @@ char *helper_string_replace_if_exists(char *string, ...) {
 
     if (close != NULL) {
       // Optional block: only included if all its placeholders have values.
-      GString *block = g_string_new(NULL);
+      g_autoptr(GString) block = g_string_new(NULL);
       if (replace_placeholders(block, str + 1, close, values, TRUE)) {
         g_string_append_len(out, block->str, block->len);
       }
-      g_string_free(block, TRUE);
       str = close + 1;
     } else {
       const char *next = strchr(str + 1, '[');
@@ -256,6 +250,5 @@ char *helper_string_replace_if_exists(char *string, ...) {
     }
   }
 
-  g_hash_table_destroy(values);
-  return g_string_free(out, FALSE);
+  return g_string_free(g_steal_pointer(&out), FALSE);
 }

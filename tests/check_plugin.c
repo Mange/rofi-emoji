@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "../src/plugin.h"
+#include "../src/private_data.h"
 #include "rofi_stubs.h"
 
 Mode *get_mode() {

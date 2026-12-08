@@ -15,18 +15,9 @@ void emoji_search_init(EmojiModePrivateData *pd) {
 }
 
 void emoji_search_destroy(EmojiModePrivateData *pd) {
-  g_strfreev(pd->search_matcher_strings);
-  pd->search_matcher_strings = NULL;
-
-  if (pd->group_matchers != NULL) {
-    helper_tokenize_free(pd->group_matchers);
-    pd->group_matchers = NULL;
-  }
-
-  if (pd->subgroup_matchers != NULL) {
-    helper_tokenize_free(pd->subgroup_matchers);
-    pd->subgroup_matchers = NULL;
-  }
+  g_clear_pointer(&pd->search_matcher_strings, g_strfreev);
+  g_clear_pointer(&pd->group_matchers, helper_tokenize_free);
+  g_clear_pointer(&pd->subgroup_matchers, helper_tokenize_free);
 }
 
 unsigned int emoji_search_get_num_entries(const EmojiModePrivateData *pd) {
@@ -57,18 +48,12 @@ char *emoji_search_get_display_value(const EmojiModePrivateData *pd,
 
 char *emoji_search_preprocess_input(EmojiModePrivateData *pd,
                                     const char *input) {
-  char *query;
-  char *group_query;
-  char *subgroup_query;
+  char *query = NULL;
+  g_autofree char *group_query = NULL;
+  g_autofree char *subgroup_query = NULL;
 
-  if (pd->group_matchers != NULL) {
-    helper_tokenize_free(pd->group_matchers);
-    pd->group_matchers = NULL;
-  }
-  if (pd->subgroup_matchers != NULL) {
-    helper_tokenize_free(pd->subgroup_matchers);
-    pd->subgroup_matchers = NULL;
-  }
+  g_clear_pointer(&pd->group_matchers, helper_tokenize_free);
+  g_clear_pointer(&pd->subgroup_matchers, helper_tokenize_free);
 
   tokenize_search(input, &query, &group_query, &subgroup_query);
 
@@ -79,9 +64,6 @@ char *emoji_search_preprocess_input(EmojiModePrivateData *pd,
   if (subgroup_query != NULL) {
     pd->subgroup_matchers = helper_tokenize(subgroup_query, FALSE);
   }
-
-  g_free(group_query);
-  g_free(subgroup_query);
 
   return query;
 }
@@ -134,12 +116,10 @@ Action emoji_search_on_event(EmojiModePrivateData *pd, const Event event,
 }
 
 char **generate_matcher_strings(GPtrArray *list) {
-  char **strings = g_new(char *, list->len + 1);
+  char **strings = g_new0(char *, list->len + 1);
   for (int i = 0; i < list->len; ++i) {
     Emoji *emoji = g_ptr_array_index(list, i);
-
     strings[i] = format_emoji(emoji, "{emoji} {name} {keywords}");
   }
-  strings[list->len] = NULL;
   return strings;
 }

@@ -20,16 +20,15 @@ char *new_format_entry(const char *text) {
 }
 
 char *format_emoji(const Emoji *emoji, const char *format) {
-  char *bytes = new_format_entry(emoji->bytes);
-  char *name = new_format_entry(emoji->name);
-  char *group = new_format_entry(emoji->group);
-  char *subgroup = new_format_entry(emoji->subgroup);
+  g_autofree char *bytes = new_format_entry(emoji->bytes);
+  g_autofree char *name = new_format_entry(emoji->name);
+  g_autofree char *group = new_format_entry(emoji->group);
+  g_autofree char *subgroup = new_format_entry(emoji->subgroup);
 
-  char *keywords_str = g_strjoinv(", ", emoji->keywords);
-  char *keywords_entry = new_format_entry(keywords_str);
-  g_free(keywords_str);
+  g_autofree char *keywords_str = g_strjoinv(", ", emoji->keywords);
+  g_autofree char *keywords_entry = new_format_entry(keywords_str);
 
-  char *cp = codepoint(emoji->bytes);
+  g_autofree char *cp = codepoint(emoji->bytes);
 
   // clang-format off
   char *formatted = helper_string_replace_if_exists(
@@ -43,13 +42,6 @@ char *format_emoji(const Emoji *emoji, const char *format) {
     NULL
   );
   // clang-format on
-
-  g_free(bytes);
-  g_free(name);
-  g_free(group);
-  g_free(subgroup);
-  g_free(keywords_entry);
-  g_free(cp);
 
   return formatted;
 }

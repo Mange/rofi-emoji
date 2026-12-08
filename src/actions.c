@@ -1,8 +1,9 @@
+#include <glib.h>
+#include <stdbool.h>
+
 #include "actions.h"
 #include "menu.h"
 #include "utils.h"
-
-#include <stdbool.h>
 
 Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   if (pd->selected_emoji != NULL) {
@@ -18,13 +19,10 @@ Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
 
 ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
                              const char *text) {
-  char *adapter = NULL;
+  g_autofree char *adapter = NULL;
 
   // Clear old message first to allow new actions to set it.
-  if (pd->message != NULL) {
-    g_free(pd->message);
-    pd->message = NULL;
-  }
+  g_clear_pointer(&pd->message, g_free);
 
   if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter,
                               &(pd->message))) {
@@ -35,7 +33,6 @@ ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
     return RELOAD_DIALOG; // Show message to user.
   }
 
-  g_free(adapter);
   return MODE_EXIT;
 }
 
@@ -86,9 +83,8 @@ ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
     return MODE_EXIT;
   }
 
-  char *cp = codepoint(emoji->bytes);
+  g_autofree char *cp = codepoint(emoji->bytes);
   ModeMode result = text_adapter_action("copy", pd, cp);
-  g_free(cp);
 
   return result;
 }
@@ -120,7 +116,7 @@ ModeMode open_menu(EmojiModePrivateData *pd, unsigned int line) {
 
 ModeMode exit_menu(EmojiModePrivateData *pd, unsigned int line) {
   emoji_menu_destroy(pd);
-  pd->selected_emoji = NULL;
+  pd->selected_emoji = NULL; // Data owned by pd->emojis. No need to clean up.
   return RESET_DIALOG;
 }
 

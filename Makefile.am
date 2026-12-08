@@ -14,6 +14,7 @@ emoji_la_SOURCES=\
 		 src/menu.c \
 		 src/search.c \
 		 src/actions.c \
+		 src/private_data.c \
 		 src/plugin.c
 
 emoji_la_CFLAGS= @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@
@@ -36,7 +37,7 @@ tests_check_loader_SOURCES = tests/check_loader.c src/loader.c src/emoji.c src/u
 tests_check_loader_CFLAGS = $(CFLAGS) $(CHECK_CFLAGS) @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@ -DTEST_DATA_DIR='"$(abs_top_srcdir)/tests/data-dirs"'
 tests_check_loader_LDADD = $(LDFLAGS) $(CHECK_LIBS) @glib_LIBS@ @rofi_LIBS@ @cairo_LIBS@
 
-tests_check_search_SOURCES = tests/check_search.c src/search.c src/emoji.c src/utils.c src/formatter.c tests/rofi_stubs.c
+tests_check_search_SOURCES = tests/check_search.c src/search.c src/private_data.c src/emoji.c src/utils.c src/formatter.c src/menu.c tests/rofi_stubs.c
 tests_check_search_CFLAGS = $(CFLAGS) $(CHECK_CFLAGS) @glib_CFLAGS@ @rofi_CFLAGS@ @cairo_CFLAGS@
 tests_check_search_LDADD = $(LDFLAGS) $(CHECK_LIBS) @glib_LIBS@ @rofi_LIBS@ @cairo_LIBS@
 

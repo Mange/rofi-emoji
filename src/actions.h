@@ -2,8 +2,10 @@
 #define ACTIONS_H
 
 #include <rofi/helper.h>
+#include <rofi/mode.h>
 
 #include "plugin.h"
+#include "private_data.h"
 
 ModeMode perform_action(EmojiModePrivateData *pd, const Action action,
                         unsigned int line);

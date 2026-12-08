@@ -13,6 +13,7 @@
 #include "loader.h"
 #include "menu.h"
 #include "plugin.h"
+#include "private_data.h"
 #include "search.h"
 #include "utils.h"
 
@@ -42,23 +43,24 @@ FindDataFileResult find_emoji_file(char **path) {
 }
 
 static void get_emoji(EmojiModePrivateData *pd) {
-  char *path = NULL;
+  g_autofree char *path = NULL;
   FindDataFileResult result = find_emoji_file(&path);
 
-  if (result == SUCCESS) {
-    pd->emojis = read_emojis_from_file(path);
-  } else {
-    if (result == CANNOT_DETERMINE_PATH) {
-      pd->message = g_strdup(
-          "Failed to load emoji file: The path could not be determined");
-    } else if (result == NOT_A_FILE) {
-      pd->message = g_markup_printf_escaped(
-          "Failed to load emoji file: <tt>%s</tt> is not a file", path);
-    }
-    pd->emojis = NULL;
-  }
+  g_clear_pointer(&pd->emojis, g_ptr_array_unref);
 
-  g_free(path);
+  switch (result) {
+  case SUCCESS:
+    pd->emojis = read_emojis_from_file(path);
+    break;
+  case CANNOT_DETERMINE_PATH:
+    pd->message =
+        g_strdup("Failed to load emoji file: The path could not be determined");
+    break;
+  case NOT_A_FILE:
+    pd->message = g_markup_printf_escaped(
+        "Failed to load emoji file: <tt>%s</tt> is not a file", path);
+    break;
+  }
 }
 
 /**
@@ -69,45 +71,46 @@ static void get_emoji(EmojiModePrivateData *pd) {
  * @returns FALSE if there was a failure, TRUE if successful
  */
 static int emoji_mode_init(Mode *sw) {
-  if (mode_get_private_data(sw) == NULL) {
-    EmojiModePrivateData *pd = g_malloc0(sizeof(*pd));
-    mode_set_private_data(sw, (void *)pd);
-
-    pd->search_default_action = INSERT_EMOJI;
-
-    char *format;
-    if (find_arg_str("-emoji-format", &format)) {
-      // We want ownership of this data and not rely on a reference to global
-      // data.
-      pd->format = g_strdup(format);
-    }
-
-    char *mode;
-    if (find_arg_str("-emoji-mode", &mode)) {
-      if (strcmp(mode, "insert") == 0) {
-        pd->search_default_action = INSERT_EMOJI;
-      } else if (strcmp(mode, "copy") == 0) {
-        pd->search_default_action = COPY_EMOJI;
-      } else if (strcmp(mode, "insert_no_copy") == 0) {
-        pd->search_default_action = INSERT_NO_COPY_EMOJI;
-      } else if (strcmp(mode, "menu") == 0) {
-        pd->search_default_action = OPEN_MENU;
-      } else if (strcmp(mode, "stdout") == 0) {
-        pd->search_default_action = OUTPUT_EMOJI;
-      } else {
-        g_critical("Invalid emoji-mode: %s. Falling back to insert.", mode);
-        pd->search_default_action = INSERT_EMOJI;
-      }
-    }
-
-    get_emoji(pd);
-    if (pd->emojis == NULL) {
-      return FALSE;
-    }
-
-    emoji_search_init(pd);
-    emoji_menu_init(pd);
+  if (mode_get_private_data(sw)) {
+    return TRUE;
   }
+
+  EmojiModePrivateData *pd = emoji_mode_private_data_new();
+  mode_set_private_data(sw, (void *)pd);
+
+  char *format;
+  if (find_arg_str("-emoji-format", &format)) {
+    // We want ownership of this data and not rely on a reference to global
+    // data.
+    pd->format = g_strdup(format);
+  }
+
+  char *mode;
+  if (find_arg_str("-emoji-mode", &mode)) {
+    if (strcmp(mode, "insert") == 0) {
+      pd->search_default_action = INSERT_EMOJI;
+    } else if (strcmp(mode, "copy") == 0) {
+      pd->search_default_action = COPY_EMOJI;
+    } else if (strcmp(mode, "insert_no_copy") == 0) {
+      pd->search_default_action = INSERT_NO_COPY_EMOJI;
+    } else if (strcmp(mode, "menu") == 0) {
+      pd->search_default_action = OPEN_MENU;
+    } else if (strcmp(mode, "stdout") == 0) {
+      pd->search_default_action = OUTPUT_EMOJI;
+    } else {
+      g_critical("Invalid emoji-mode: %s. Falling back to insert.", mode);
+      pd->search_default_action = INSERT_EMOJI;
+    }
+  }
+
+  get_emoji(pd);
+  if (pd->emojis == NULL) {
+    return FALSE;
+  }
+
+  emoji_search_init(pd);
+  emoji_menu_init(pd);
+
   return TRUE;
 }
 
@@ -188,17 +191,7 @@ static void emoji_mode_destroy(Mode *sw) {
   if (pd == NULL) {
     return;
   }
-
-  emoji_search_destroy(pd);
-  emoji_menu_destroy(pd);
-
-  pd->selected_emoji = NULL; // Freed via the emojis list
-
-  g_clear_pointer(&pd->emojis, g_ptr_array_unref);
-
-  g_free(pd->message);
-  g_free(pd->format);
-  g_free(pd);
+  emoji_mode_private_data_free(pd);
   mode_set_private_data(sw, NULL);
 }
 
