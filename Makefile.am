@@ -7,7 +7,9 @@ dist_pkgdata_DATA = all_emojis.txt README.md LICENSE
 dist_pkgdata_SCRIPTS = clipboard-adapter.sh
 EXTRA_DIST = tests/rofi_stubs.h tests/data-dirs
 
-AM_CPPFLAGS = $(glib_CFLAGS) $(rofi_CFLAGS) $(cairo_CFLAGS)
+AM_CPPFLAGS = $(glib_CFLAGS) $(rofi_CFLAGS) $(cairo_CFLAGS) \
+							-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_68 \
+							-DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_68
 DEP_LIBS = $(glib_LIBS) $(rofi_LIBS) $(cairo_LIBS)
 
 # All plugin code, except the entry point. Linked into both the plugin and
