@@ -4,9 +4,8 @@ AC_INIT([rofi-emoji], [4.1.0], [https://github.com/Mange/rofi-emoji],[],[https:/
 m4_pattern_forbid([^AX_])
 
 AC_CONFIG_HEADERS([config.h])
-
-
 AC_CONFIG_MACRO_DIRS([m4])
+
 dnl ---------------------------------------------------------------------
 dnl Setup automake to be silent and in foreign mode.
 dnl We want xz distribution
@@ -14,24 +13,8 @@ dnl ---------------------------------------------------------------------
 AM_INIT_AUTOMAKE([-Wall -Werror foreign subdir-objects dist-xz])
 AM_SILENT_RULES([yes])
 
-dnl ---------------------------------------------------------------------
-dnl  Check for compiler
-dnl ---------------------------------------------------------------------
-AC_PROG_CC([clang gcc cc])
-
-dnl ---------------------------------------------------------------------
-dnl C to Object rules.
-dnl ---------------------------------------------------------------------
-AM_PROG_CC_C_O
-
-dnl ---------------------------------------------------------------------
-dnl System extensions
-dnl ---------------------------------------------------------------------
+AC_PROG_CC
 AC_USE_SYSTEM_EXTENSIONS
-
-dnl ---------------------------------------------------------------------
-dnl Static libraries programs
-dnl ---------------------------------------------------------------------
 AM_PROG_AR
 
 dnl ---------------------------------------------------------------------
@@ -50,11 +33,6 @@ dnl ---------------------------------------------------------------------
 dnl Check dependencies
 dnl ---------------------------------------------------------------------
 PKG_PROG_PKG_CONFIG
-
-
-dnl ---------------------------------------------------------------------
-dnl PKG_CONFIG based dependencies
-dnl ---------------------------------------------------------------------
 PKG_CHECK_MODULES([glib],     [glib-2.0 >= 2.68 gio-unix-2.0 gmodule-2.0 ])
 PKG_CHECK_MODULES([cairo],    [cairo])
 PKG_CHECK_MODULES([rofi],     [rofi])
@@ -87,11 +65,6 @@ AS_IF([test "x$enable_development" = "xyes"], [
 AC_SUBST([DEVELOPMENT_FLAGS])
 
 LT_INIT([disable-static])
-
-dnl ---------------------------------------------------------------------
-dnl Add extra compiler flags
-dnl ---------------------------------------------------------------------
 AC_SUBST([AM_CFLAGS])
-
-AC_CONFIG_FILES([Makefile ])
+AC_CONFIG_FILES([Makefile])
 AC_OUTPUT
