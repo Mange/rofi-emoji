@@ -56,7 +56,10 @@ AC_ARG_WITH([rofi-plugindir],
   [AS_HELP_STRING([--with-rofi-plugindir=DIR],
     [where to install the plugin @<:@default: rofi pluginsdir from pkg-config@:>@])],
   [rofi_PLUGIN_INSTALL_DIR="$withval"],
-  [rofi_PLUGIN_INSTALL_DIR="`$PKG_CONFIG --variable=pluginsdir rofi`"])
+  [PKG_CHECK_VAR([rofi_PLUGIN_INSTALL_DIR], [rofi], [pluginsdir], [], [
+    AC_MSG_ERROR([rofi pluginsdir not found via pkg-config; pass --with-rofi-plugindir=DIR])
+  ])]
+)
 AC_SUBST([rofi_PLUGIN_INSTALL_DIR])
 
 AC_ARG_ENABLE([development],
