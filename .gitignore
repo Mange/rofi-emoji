@@ -1,5 +1,4 @@
 # Autoconf etc. files
-build/
 *.m4
 configure
 config.*
@@ -13,6 +12,10 @@ ltmain.sh
 missing
 test-driver
 .deps
+
+# Build outputs
+build/
+build-dev/
 
 # C development tools
 compile_commands.json

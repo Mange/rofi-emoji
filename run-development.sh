@@ -6,11 +6,10 @@
 set -eu
 
 [ ! -f configure ] && autoreconf -i
-[ ! -d build ] && mkdir build
+[ ! -f build-dev/Makefile ] && ./bootstrap-development.sh
 
-cd build
+cd build-dev
 [ ! -e .xdg ] && mkdir .xdg && ln -s ../.. .xdg/rofi-emoji
-[ ! -f config.h ] && ../configure CFLAGS="-g -fsanitize=address,undefined"
 
 make
 

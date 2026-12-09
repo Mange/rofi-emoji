@@ -61,6 +61,7 @@
 
           nativeBuildInputs = [
             pkgs.autoreconfHook
+            pkgs.autoconf-archive
             pkgs.pkg-config
             pkgs.makeWrapper
           ];
@@ -73,12 +74,11 @@
           ];
 
           checkInputs = [ pkgs.check ];
-          configureFlags = [ "--with-check" ];
+          configureFlags = [
+            "--with-check"
+            "--with-rofi-plugindir=${placeholder "out"}/lib/rofi"
+          ];
           doCheck = true;
-
-          # configure.ac reads the plugin dir from rofi's pkg-config, which
-          # points into rofi's own (read-only) store path.
-          installFlags = [ "plugindir=${placeholder "out"}/lib/rofi" ];
 
           postPatch = ''
             patchShebangs clipboard-adapter.sh
@@ -123,8 +123,9 @@
           packages =
             with pkgs;
             [
-              # Build tools used by run-development.sh
+              # Build tools used by run-development.sh / bootstrap-development.sh
               autoconf
+              autoconf-archive
               automake
               libtool
               clang

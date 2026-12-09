@@ -244,6 +244,7 @@ you will need to install the packages first:
 
 - `rofi-dev`
 - `autoconf`
+- `autoconf-archive`
 - `automake`
 - `libtool-bin`
 - `libtool`
@@ -259,32 +260,33 @@ make
 sudo make install
 ```
 
-If you plan on developing the code and want to test the plugin, you can also
-run `./run-development.sh`, which will do all setup steps for you and then
-start Rofi using the locally compiled plugin and clipboard adapter script. This
-will not affect your system and does not require root.
-
 > [!Note]
 > Don't forget to also install the appropriate [optional
 > dependencies](#optional-dependencies) in order for the plugin to work.
 
-### Running tests
+## Development
 
-Also install `check` and run the following commands after doing the **Compile
-from source** steps above.
+You also need to make sure `check` is installed in order to compile and run the
+tests.
+
+Development is done in a separate `build-dev` directory. You can bootstrap the
+development environment by running `./bootstrap-development.sh`.
+
+After bootstrapping you can run `make all-am check VERBOSE=1` inside of it to
+run tests.
+
+If you want to start your Rofi with the built development plugin, you can run
+`./run-development.sh`, which will do all setup steps for you and then start
+Rofi using the locally compiled plugin and clipboard adapter script. This will
+not affect your system and does not require root.
+
+### Running tests
 
 ```bash
 # In project root
-automake -a
-cd build
-../configure --with-check
-make check VERBOSE=true
+cd build-dev
+make check VERBOSE=1
 ```
-
-There is not a lot of things to test here since Rofi doesn't expose any of its
-internal methods as a library to link the test binaries against, which means
-it's not possible to compile and link any tests for any files where a Rofi
-dependency is used.
 
 ## Emoji database
 

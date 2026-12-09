@@ -1,11 +1,18 @@
 ACLOCAL_AMFLAGS = -I m4
 plugindir = $(rofi_PLUGIN_INSTALL_DIR)
 
+# rofi's pluginsdir is outside --prefix; keep distcheck inside it.
+AM_DISTCHECK_CONFIGURE_FLAGS = --with-rofi-plugindir='$${libdir}/rofi'
+
 plugin_LTLIBRARIES = emoji.la
 
 dist_pkgdata_DATA = all_emojis.txt README.md LICENSE
 dist_pkgdata_SCRIPTS = clipboard-adapter.sh
 EXTRA_DIST = tests/rofi_stubs.h tests/data-dirs
+
+AM_CFLAGS += $(WARN_CFLAGS) $(DEVELOPMENT_FLAGS)
+AM_LDFLAGS = $(DEVELOPMENT_FLAGS)
+AM_TESTS_ENVIRONMENT = ASAN_OPTIONS='detect_leaks=1:abort_on_error=1'; export ASAN_OPTIONS;
 
 AM_CPPFLAGS = $(glib_CFLAGS) $(rofi_CFLAGS) $(cairo_CFLAGS) \
 							-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_68 \
