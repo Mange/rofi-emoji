@@ -5,6 +5,7 @@ m4_pattern_forbid([^AX_])
 
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_MACRO_DIRS([m4])
+AC_CONFIG_AUX_DIR([build-aux])
 
 dnl ---------------------------------------------------------------------
 dnl Setup automake to be silent and in foreign mode.
@@ -33,18 +34,24 @@ dnl ---------------------------------------------------------------------
 dnl Check dependencies
 dnl ---------------------------------------------------------------------
 PKG_PROG_PKG_CONFIG
+
 PKG_CHECK_MODULES([glib],     [glib-2.0 >= 2.68 gio-unix-2.0 gmodule-2.0 ])
 PKG_CHECK_MODULES([cairo],    [cairo])
 PKG_CHECK_MODULES([rofi],     [rofi])
 
 dnl ---------------------------------------------------------------------
-dnl Testing
-dnl ---------------------------------------------------------------------
-PKG_HAVE_WITH_MODULES([CHECK], [check])
-
-dnl ---------------------------------------------------------------------
 dnl Arguments
 dnl ---------------------------------------------------------------------
+AC_ARG_WITH([check],
+  [AS_HELP_STRING([--with-check],
+    [build the test suite using Check @<:@default=auto@:>@])],
+  [],
+  [with_check=auto])
+AS_CASE([$with_check],
+  [yes],  [PKG_CHECK_MODULES([CHECK], [check])],
+  [auto], [PKG_CHECK_MODULES([CHECK], [check], [with_check=yes], [with_check=no])])
+AM_CONDITIONAL([HAVE_CHECK], [test "x$with_check" = "xyes"])
+
 AC_ARG_WITH([rofi-plugindir],
   [AS_HELP_STRING([--with-rofi-plugindir=DIR],
     [where to install the plugin @<:@default: rofi pluginsdir from pkg-config@:>@])],

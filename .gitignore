@@ -1,19 +1,14 @@
 # Autoconf etc. files
-*.m4
-configure
-config.*
-Makefile.in
-ar-lib
-autom4te.cache/
-compile
-depcomp
-install-sh
-ltmain.sh
-missing
-test-driver
 .deps
+Makefile.in
+aclocal.m4
+autom4te.cache/
+config.h.in
+configure
+m4/
 
 # Build outputs
+build-aux/
 build/
 build-dev/
 

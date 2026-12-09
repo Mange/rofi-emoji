@@ -32,7 +32,6 @@
           fileset = lib.fileset.unions [
             ./configure.ac
             ./Makefile.am
-            ./m4
             ./src
             ./tests
             ./all_emojis.txt
