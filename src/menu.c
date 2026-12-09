@@ -21,12 +21,12 @@ char *emoji_menu_get_display_value(const EmojiModePrivateData *pd,
     return g_strdup("⬅ Back to search");
   case EMOJI_MENU_PRIMARY:
     return format_emoji(pd->selected_emoji,
-                        pd->search_default_action == INSERT_EMOJI
+                        pd->search_default_action == EMOJI_ACTION_INSERT_EMOJI
                             ? "Copy emoji ({emoji})"
                             : "Insert emoji ({emoji})");
   case EMOJI_MENU_SECONDARY:
     return format_emoji(pd->selected_emoji,
-                        pd->search_default_action == INSERT_EMOJI
+                        pd->search_default_action == EMOJI_ACTION_INSERT_EMOJI
                             ? "Insert emoji ({emoji})"
                             : "Copy emoji ({emoji})");
   case EMOJI_MENU_INSERT_NO_COPY:
@@ -90,24 +90,26 @@ int emoji_menu_token_match(const EmojiModePrivateData *pd,
 static Action emoji_menu_select_item(EmojiModePrivateData *pd,
                                      unsigned int line) {
   if (line >= NUM_MENU_ITEMS) {
-    return NOOP;
+    return EMOJI_ACTION_NOOP;
   }
 
   switch (line) {
   case EMOJI_MENU_BACK:
-    return EXIT_MENU;
+    return EMOJI_ACTION_EXIT_MENU;
   case EMOJI_MENU_PRIMARY:
-    return pd->search_default_action == INSERT_EMOJI ? COPY_EMOJI
-                                                     : INSERT_EMOJI;
+    return pd->search_default_action == EMOJI_ACTION_INSERT_EMOJI
+               ? EMOJI_ACTION_COPY_EMOJI
+               : EMOJI_ACTION_INSERT_EMOJI;
   case EMOJI_MENU_SECONDARY:
-    return pd->search_default_action == INSERT_EMOJI ? INSERT_EMOJI
-                                                     : COPY_EMOJI;
+    return pd->search_default_action == EMOJI_ACTION_INSERT_EMOJI
+               ? EMOJI_ACTION_INSERT_EMOJI
+               : EMOJI_ACTION_COPY_EMOJI;
   case EMOJI_MENU_INSERT_NO_COPY:
-    return INSERT_NO_COPY_EMOJI;
+    return EMOJI_ACTION_INSERT_NO_COPY_EMOJI;
   case EMOJI_MENU_NAME:
-    return COPY_NAME;
+    return EMOJI_ACTION_COPY_NAME;
   case EMOJI_MENU_CODEPOINT:
-    return COPY_CODEPOINT;
+    return EMOJI_ACTION_COPY_CODEPOINT;
   default:
     g_assert_not_reached();
   }
@@ -116,11 +118,11 @@ static Action emoji_menu_select_item(EmojiModePrivateData *pd,
 Action emoji_menu_on_event(EmojiModePrivateData *pd, const Event event,
                            unsigned int line) {
   switch (event) {
-  case SELECT_DEFAULT:
+  case EMOJI_EVENT_SELECT_DEFAULT:
     return emoji_menu_select_item(pd, line);
-  case EXIT:
-    return EXIT_MENU;
+  case EMOJI_EVENT_EXIT:
+    return EMOJI_ACTION_EXIT_MENU;
   default:
-    return NOOP;
+    return EMOJI_ACTION_NOOP;
   }
 }

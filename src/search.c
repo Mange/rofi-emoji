@@ -99,22 +99,22 @@ int emoji_search_token_match(const EmojiModePrivateData *pd,
 Action emoji_search_on_event(EmojiModePrivateData *pd, const Event event,
                              unsigned int line) {
   switch (event) {
-  case SELECT_DEFAULT:
+  case EMOJI_EVENT_SELECT_DEFAULT:
     if (line >= pd->emojis->len) {
-      return NOOP;
+      return EMOJI_ACTION_NOOP;
     }
     return pd->search_default_action;
-  case SELECT_ALTERNATIVE:
+  case EMOJI_EVENT_SELECT_ALTERNATIVE:
     if (line >= pd->emojis->len) {
-      return NOOP;
+      return EMOJI_ACTION_NOOP;
     }
-    return OPEN_MENU;
-  case SELECT_CUSTOM_1:
-    return COPY_EMOJI;
-  case EXIT:
-    return EXIT_SEARCH;
+    return EMOJI_ACTION_OPEN_MENU;
+  case EMOJI_EVENT_SELECT_CUSTOM_1:
+    return EMOJI_ACTION_COPY_EMOJI;
+  case EMOJI_EVENT_EXIT:
+    return EMOJI_ACTION_EXIT_SEARCH;
   default:
-    return NOOP;
+    return EMOJI_ACTION_NOOP;
   }
 }
 

@@ -4,7 +4,7 @@
 
 EmojiModePrivateData *emoji_mode_private_data_new(void) {
   EmojiModePrivateData *pd = g_new0(EmojiModePrivateData, 1);
-  pd->search_default_action = INSERT_EMOJI;
+  pd->search_default_action = EMOJI_ACTION_INSERT_EMOJI;
   return pd;
 }
 

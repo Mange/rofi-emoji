@@ -130,7 +130,7 @@ static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
                                   unsigned int selected_line) {
   UNUSED(input);
   EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
-  Event event = EXIT;
+  Event event = EMOJI_EVENT_EXIT;
 
   if (mretv & MENU_NEXT) {
     return NEXT_DIALOG;
@@ -141,22 +141,22 @@ static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
   } else if ((mretv & MENU_ENTRY_DELETE) == MENU_ENTRY_DELETE) {
     return RESET_DIALOG;
   } else if (mretv & MENU_CANCEL) {
-    event = EXIT;
+    event = EMOJI_EVENT_EXIT;
   } else if (mretv & MENU_CUSTOM_COMMAND) {
     if ((mretv & MENU_LOWER_MASK) == 0) {
-      event = SELECT_CUSTOM_1;
+      event = EMOJI_EVENT_SELECT_CUSTOM_1;
     } else {
       return RELOAD_DIALOG;
     }
   } else if ((mretv & MENU_OK)) {
     if ((mretv & MENU_CUSTOM_ACTION) == MENU_CUSTOM_ACTION) {
-      event = SELECT_ALTERNATIVE;
+      event = EMOJI_EVENT_SELECT_ALTERNATIVE;
     } else {
-      event = SELECT_DEFAULT;
+      event = EMOJI_EVENT_SELECT_DEFAULT;
     }
   }
 
-  Action action = EXIT_SEARCH;
+  Action action = EMOJI_ACTION_EXIT_SEARCH;
   if (in_menu(pd)) {
     action = emoji_menu_on_event(pd, event, selected_line);
   } else {

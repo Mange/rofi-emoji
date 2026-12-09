@@ -14,11 +14,11 @@ static const struct {
   const char *name;
   Action action;
 } action_map[] = {
-    {"copy", COPY_EMOJI},
-    {"insert", INSERT_EMOJI},
-    {"insert_no_copy", INSERT_NO_COPY_EMOJI},
-    {"menu", OPEN_MENU},
-    {"stdout", OUTPUT_EMOJI},
+    {"copy", EMOJI_ACTION_COPY_EMOJI},
+    {"insert", EMOJI_ACTION_INSERT_EMOJI},
+    {"insert_no_copy", EMOJI_ACTION_INSERT_NO_COPY_EMOJI},
+    {"menu", EMOJI_ACTION_OPEN_MENU},
+    {"stdout", EMOJI_ACTION_OUTPUT_EMOJI},
 };
 
 Action parse_action(const char *name) {
@@ -28,7 +28,7 @@ Action parse_action(const char *name) {
     }
   }
   g_warning("Invalid emoji-mode: %s. Falling back to insert.\n", name);
-  return INSERT_EMOJI;
+  return EMOJI_ACTION_INSERT_EMOJI;
 }
 
 static Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
@@ -155,25 +155,25 @@ static ModeMode exit_menu(EmojiModePrivateData *pd) {
 ModeMode perform_action(EmojiModePrivateData *pd, const Action action,
                         unsigned int line) {
   switch (action) {
-  case NOOP:
+  case EMOJI_ACTION_NOOP:
     return RELOAD_DIALOG;
-  case INSERT_EMOJI:
+  case EMOJI_ACTION_INSERT_EMOJI:
     return insert_emoji(pd, line, true);
-  case INSERT_NO_COPY_EMOJI:
+  case EMOJI_ACTION_INSERT_NO_COPY_EMOJI:
     return insert_emoji(pd, line, false);
-  case COPY_EMOJI:
+  case EMOJI_ACTION_COPY_EMOJI:
     return copy_emoji(pd, line);
-  case OUTPUT_EMOJI:
+  case EMOJI_ACTION_OUTPUT_EMOJI:
     return output_emoji(pd, line);
-  case COPY_NAME:
+  case EMOJI_ACTION_COPY_NAME:
     return copy_name(pd, line);
-  case COPY_CODEPOINT:
+  case EMOJI_ACTION_COPY_CODEPOINT:
     return copy_codepoint(pd, line);
-  case OPEN_MENU:
+  case EMOJI_ACTION_OPEN_MENU:
     return open_menu(pd, line);
-  case EXIT_MENU:
+  case EMOJI_ACTION_EXIT_MENU:
     return exit_menu(pd);
-  case EXIT_SEARCH:
+  case EMOJI_ACTION_EXIT_SEARCH:
     return MODE_EXIT;
   default:
     g_assert_not_reached();
