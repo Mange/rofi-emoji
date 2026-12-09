@@ -8,8 +8,7 @@
 // https://github.com/DaveDavenport/rofi/blob/79adae77d72be3de96d1c4e6d53b6bae4cb7e00e/include/widgets/textbox.h#L104
 #define STATE_MARKUP 8
 
-// Not exported by Rofi
-void rofi_view_hide();
+#define UNUSED(x) (void)(x)
 
 typedef enum {
   SUCCESS = 1,
@@ -17,12 +16,14 @@ typedef enum {
   CANNOT_DETERMINE_PATH = -1
 } FindDataFileResult;
 #define EMOJI_FIND_ERROR (emoji_find_error_quark())
+GQuark emoji_find_error_quark(void);
 
 typedef enum {
   RUN_IO_ERROR = 1,
   RUN_EXIT_ERROR = 2,
 } RunClipboardAdapterError;
 #define EMOJI_RUN_ERROR (emoji_run_error_quark())
+GQuark emoji_run_error_quark(void);
 
 FindDataFileResult find_data_file_in(const char *const *data_dirs,
                                      const char *basename, char **path);

@@ -8,7 +8,7 @@
 const char *DEFAULT_FORMAT = "{emoji} <span weight='bold'>{name}</span>"
                              "[ <span size='small'>({keywords})</span>]";
 
-char **generate_matcher_strings(GPtrArray *list);
+static char **generate_matcher_strings(GPtrArray *list);
 
 void emoji_search_init(EmojiModePrivateData *pd) {
   pd->search_matcher_strings = generate_matcher_strings(pd->emojis);
@@ -24,7 +24,10 @@ unsigned int emoji_search_get_num_entries(const EmojiModePrivateData *pd) {
   return pd->emojis->len;
 }
 
-char *emoji_search_get_message(const EmojiModePrivateData *pd) { return NULL; }
+char *emoji_search_get_message(const EmojiModePrivateData *pd) {
+  UNUSED(pd);
+  return NULL;
+}
 
 char *emoji_search_get_display_value(const EmojiModePrivateData *pd,
                                      unsigned int line) {
@@ -115,9 +118,9 @@ Action emoji_search_on_event(EmojiModePrivateData *pd, const Event event,
   }
 }
 
-char **generate_matcher_strings(GPtrArray *list) {
+static char **generate_matcher_strings(GPtrArray *list) {
   char **strings = g_new0(char *, list->len + 1);
-  for (int i = 0; i < list->len; ++i) {
+  for (guint i = 0; i < list->len; ++i) {
     Emoji *emoji = g_ptr_array_index(list, i);
     strings[i] = format_emoji(emoji, "{emoji} {name} {keywords}");
   }

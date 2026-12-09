@@ -48,6 +48,6 @@ EmojiModePrivateData *emoji_mode_private_data_new(void);
 void emoji_mode_private_data_free(EmojiModePrivateData *pd);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(EmojiModePrivateData,
-                              emoji_mode_private_data_free);
+                              emoji_mode_private_data_free)
 
 #endif // PRIVATE_DATA_H

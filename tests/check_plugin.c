@@ -8,7 +8,7 @@
 #include "../src/private_data.h"
 #include "rofi_stubs.h"
 
-Mode *get_mode() {
+static Mode *get_mode(void) {
   GModule *self;
   gpointer ptr = NULL;
   Mode *mode;
@@ -147,7 +147,7 @@ START_TEST(test_mode_init_custom_emoji_path) {
 }
 END_TEST
 
-Suite *plugin_suite(void) {
+static Suite *plugin_suite(void) {
   Suite *s;
   TCase *tc_init;
 

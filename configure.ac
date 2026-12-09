@@ -34,7 +34,7 @@ AM_PROG_AR
 dnl ---------------------------------------------------------------------
 dnl Base CFLAGS
 dnl ---------------------------------------------------------------------
-AM_CFLAGS="-Wall -Wextra -Wparentheses -Winline -pedantic  -Wunreachable-code"
+AM_CFLAGS="-Werror -Wall -Wextra -Wparentheses -pedantic -Wunreachable-code -Wmissing-prototypes -Wstrict-prototypes"
 
 
 dnl ---------------------------------------------------------------------

@@ -16,7 +16,9 @@
 
 #include "rofi_stubs.h"
 
-void rofi_view_hide() {}
+// Not exported by Rofi
+void rofi_view_hide(void);
+void rofi_view_hide(void) {}
 
 /*
  * Private data mocks.

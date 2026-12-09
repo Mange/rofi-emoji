@@ -76,7 +76,7 @@ START_TEST(test_load_from_file) {
 }
 END_TEST
 
-Suite *loader_suite(void) {
+static Suite *loader_suite(void) {
   Suite *s;
   TCase *tc_scan;
   TCase *tc_parse;

@@ -28,6 +28,6 @@ Emoji *emoji_new_owned(char *bytes, char *name, char *group, char *subgroup,
 
 void emoji_free(Emoji *emoji);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(Emoji, emoji_free);
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(Emoji, emoji_free)
 
 #endif // EMOJI_H

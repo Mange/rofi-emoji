@@ -4,8 +4,8 @@
 
 #include "utils.h"
 
-G_DEFINE_QUARK(emoji_find_error, emoji_find_error);
-G_DEFINE_QUARK(emoji_run_error, emoji_run_error);
+G_DEFINE_QUARK(emoji_find_error_quark, emoji_find_error)
+G_DEFINE_QUARK(emoji_run_error_quark, emoji_run_error)
 
 FindDataFileResult find_data_file(const char *basename, char **path) {
   const char *const *data_dirs = g_get_system_data_dirs();
@@ -122,7 +122,7 @@ void capitalize(char *text) {
   text[0] = g_ascii_toupper(text[0]);
 }
 
-void append(char **dest, const char *addition) {
+static void append(char **dest, const char *addition) {
   if (*dest == NULL) {
     *dest = g_strdup(addition);
     return;
@@ -134,7 +134,7 @@ void append(char **dest, const char *addition) {
   *dest = new;
 }
 
-void appendn(char **dest, const char *addition, int n) {
+static void appendn(char **dest, const char *addition, int n) {
   if (*dest == NULL) {
     *dest = g_strndup(addition, n);
     return;
@@ -147,7 +147,7 @@ void appendn(char **dest, const char *addition, int n) {
   *dest = new;
 }
 
-void replace(char **dest, const char *replacement) {
+static void replace(char **dest, const char *replacement) {
   g_clear_pointer(dest, g_free);
 
   if (replacement != NULL) {
@@ -155,7 +155,7 @@ void replace(char **dest, const char *replacement) {
   }
 }
 
-void replacen(char **dest, const char *replacement, int n) {
+static void replacen(char **dest, const char *replacement, int n) {
   g_clear_pointer(dest, g_free);
 
   if (replacement != NULL) {

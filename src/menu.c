@@ -2,6 +2,7 @@
 
 #include "formatter.h"
 #include "menu.h"
+#include "utils.h"
 
 const int NUM_MENU_ITEMS = 6;
 typedef enum {
@@ -59,6 +60,7 @@ void emoji_menu_destroy(EmojiModePrivateData *pd) {
 }
 
 unsigned int emoji_menu_get_num_entries(const EmojiModePrivateData *pd) {
+  UNUSED(pd);
   return NUM_MENU_ITEMS;
 }
 
@@ -75,6 +77,7 @@ char *emoji_menu_get_message(const EmojiModePrivateData *pd) {
 }
 
 char *emoji_menu_preprocess_input(EmojiModePrivateData *pd, const char *input) {
+  UNUSED(pd);
   return g_strdup(input);
 }
 
@@ -84,7 +87,8 @@ int emoji_menu_token_match(const EmojiModePrivateData *pd,
          helper_token_match(tokens, pd->menu_matcher_strings[line]);
 }
 
-Action emoji_menu_select_item(EmojiModePrivateData *pd, unsigned int line) {
+static Action emoji_menu_select_item(EmojiModePrivateData *pd,
+                                     unsigned int line) {
   if (line >= NUM_MENU_ITEMS) {
     return NOOP;
   }

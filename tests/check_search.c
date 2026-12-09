@@ -7,10 +7,11 @@
 #include "../src/search.h"
 #include "../src/utils.h"
 
-void emoji_free_callback(void *emoji) { emoji_free((Emoji *)emoji); }
+static void emoji_free_callback(void *emoji) { emoji_free((Emoji *)emoji); }
 
-Emoji *example_emoji(const char *bytes, const char *name, const char *group,
-                     const char *subgroup, const char *keywords) {
+static Emoji *example_emoji(const char *bytes, const char *name,
+                            const char *group, const char *subgroup,
+                            const char *keywords) {
   g_auto(GStrv) keywords_array = g_strsplit(keywords, "|", -1);
   return emoji_new(bytes, name, group, subgroup,
                    (const char *const *)keywords_array);
@@ -116,7 +117,6 @@ END_TEST
 
 START_TEST(test_search_token_match_simple) {
   g_autoptr(EmojiModePrivateData) pd = emoji_mode_private_data_new();
-  int result;
 
   pd->emojis = g_ptr_array_new_with_free_func(emoji_free_callback);
   g_ptr_array_add(pd->emojis, example_emoji(":)", "simple smile", "", "", ""));
@@ -135,7 +135,6 @@ END_TEST
 
 START_TEST(test_search_token_match_out_of_bounds) {
   g_autoptr(EmojiModePrivateData) pd = emoji_mode_private_data_new();
-  int result;
 
   pd->emojis = g_ptr_array_new_with_free_func(emoji_free_callback);
   g_ptr_array_add(pd->emojis, example_emoji(":)", "simple smile", "", "", ""));
@@ -154,7 +153,6 @@ END_TEST
 
 START_TEST(test_search_token_match_group) {
   g_autoptr(EmojiModePrivateData) pd = emoji_mode_private_data_new();
-  int result;
 
   pd->emojis = g_ptr_array_new_with_free_func(emoji_free_callback);
   g_ptr_array_add(pd->emojis,
@@ -180,7 +178,6 @@ END_TEST
 
 START_TEST(test_search_token_match_subgroup) {
   g_autoptr(EmojiModePrivateData) pd = emoji_mode_private_data_new();
-  int result;
 
   pd->emojis = g_ptr_array_new_with_free_func(emoji_free_callback);
   g_ptr_array_add(pd->emojis,
@@ -205,7 +202,6 @@ END_TEST
 
 START_TEST(test_search_token_match_group_and_subgroup) {
   g_autoptr(EmojiModePrivateData) pd = emoji_mode_private_data_new();
-  int result;
 
   pd->emojis = g_ptr_array_new_with_free_func(emoji_free_callback);
   g_ptr_array_add(pd->emojis,
@@ -228,7 +224,7 @@ START_TEST(test_search_token_match_group_and_subgroup) {
 }
 END_TEST
 
-Suite *utils_suite(void) {
+static Suite *search_suite(void) {
   Suite *s;
   TCase *tc_core;
   TCase *tc_matcher;
@@ -258,7 +254,7 @@ int main(void) {
   Suite *s;
   SRunner *sr;
 
-  s = utils_suite();
+  s = search_suite();
   sr = srunner_create(s);
 
   srunner_run_all(sr, CK_VERBOSE);

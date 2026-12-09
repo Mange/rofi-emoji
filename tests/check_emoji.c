@@ -56,7 +56,7 @@ START_TEST(test_from_autoptr) {
 }
 END_TEST
 
-Suite *plugin_suite(void) {
+static Suite *emoji_suite(void) {
   Suite *s;
   TCase *tc_model;
 
@@ -75,7 +75,7 @@ int main(void) {
   Suite *s;
   SRunner *sr;
 
-  s = plugin_suite();
+  s = emoji_suite();
   sr = srunner_create(s);
 
   srunner_run_all(sr, CK_VERBOSE);

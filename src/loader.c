@@ -15,7 +15,7 @@
 // If `until` could not be found in `string`, it will not advance and `result`
 // will be set to `NULL`.
 const char *scan_until(const char until, const char *input, char **result) {
-  char *index = strchr(input, until);
+  const char *index = strchr(input, until);
 
   if (index == NULL) {
     *result = NULL;
@@ -29,7 +29,7 @@ const char *scan_until(const char until, const char *input, char **result) {
   return index + 1;
 }
 
-void array_emoji_free_item(gpointer item) { emoji_free(item); }
+static void array_emoji_free_item(gpointer item) { emoji_free(item); }
 
 GPtrArray *read_emojis_from_file(const char *path) {
   FILE *file = fopen(path, "r");
@@ -55,13 +55,13 @@ GPtrArray *read_emojis_from_file(const char *path) {
   return list;
 }
 
-void strip_and_capitalize(char *str) {
+static void strip_and_capitalize(char *str) {
   g_strstrip(str);
   capitalize(str);
 }
 
-int scan_line(const char *line, char **bytes, char **name, char **group,
-              char **subgroup, char **keywords) {
+static int scan_line(const char *line, char **bytes, char **name, char **group,
+                     char **subgroup, char **keywords) {
   // If something failed, then all outputs should be null.
   *bytes = NULL;
   *group = NULL;
@@ -117,7 +117,7 @@ int scan_line(const char *line, char **bytes, char **name, char **group,
   return TRUE;
 }
 
-char **build_keyword_list(const char *keywords_str, const char *name) {
+static char **build_keyword_list(const char *keywords_str, const char *name) {
   // Build keyword list. Skip entries that are identical to the name as they
   // will just be redundant.
   g_autofree char *name_casefold = g_utf8_casefold(name, -1);

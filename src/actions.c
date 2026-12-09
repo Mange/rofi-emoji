@@ -5,7 +5,10 @@
 #include "menu.h"
 #include "utils.h"
 
-Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
+// Not exported by Rofi
+void rofi_view_hide(void);
+
+static Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   if (pd->selected_emoji != NULL) {
     return pd->selected_emoji;
   }
@@ -17,8 +20,9 @@ Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   return g_ptr_array_index(pd->emojis, line);
 }
 
-ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
-                             const char *text) {
+static ModeMode text_adapter_action(const char *action,
+                                    EmojiModePrivateData *pd,
+                                    const char *text) {
   g_autofree char *adapter = NULL;
   g_autoptr(GError) error = NULL;
 
@@ -40,7 +44,7 @@ ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
   return MODE_EXIT;
 }
 
-ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
   const Emoji *emoji = get_selected_emoji(pd, line);
   if (emoji == NULL) {
     return MODE_EXIT;
@@ -49,7 +53,8 @@ ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
   return text_adapter_action("copy", pd, emoji->bytes);
 }
 
-ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line, bool copy) {
+static ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line,
+                             bool copy) {
   const Emoji *emoji = get_selected_emoji(pd, line);
   if (emoji == NULL) {
     return MODE_EXIT;
@@ -65,7 +70,7 @@ ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line, bool copy) {
   return MODE_EXIT;
 }
 
-ModeMode output_emoji(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode output_emoji(EmojiModePrivateData *pd, unsigned int line) {
   const Emoji *emoji = get_selected_emoji(pd, line);
   if (emoji == NULL) {
     return MODE_EXIT;
@@ -81,7 +86,7 @@ ModeMode output_emoji(EmojiModePrivateData *pd, unsigned int line) {
   return MODE_EXIT;
 }
 
-ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
   const Emoji *emoji = get_selected_emoji(pd, line);
   if (emoji == NULL) {
     return MODE_EXIT;
@@ -93,7 +98,7 @@ ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
   return result;
 }
 
-ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {
   const Emoji *emoji = get_selected_emoji(pd, line);
   if (emoji == NULL) {
     return MODE_EXIT;
@@ -102,7 +107,7 @@ ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {
   return text_adapter_action("copy", pd, emoji->name);
 }
 
-ModeMode open_menu(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode open_menu(EmojiModePrivateData *pd, unsigned int line) {
   if (line >= pd->emojis->len) {
     return MODE_EXIT;
   }
@@ -118,14 +123,10 @@ ModeMode open_menu(EmojiModePrivateData *pd, unsigned int line) {
   return RESET_DIALOG;
 }
 
-ModeMode exit_menu(EmojiModePrivateData *pd, unsigned int line) {
+static ModeMode exit_menu(EmojiModePrivateData *pd) {
   emoji_menu_destroy(pd);
   pd->selected_emoji = NULL; // Data owned by pd->emojis. No need to clean up.
   return RESET_DIALOG;
-}
-
-ModeMode exit_search(EmojiModePrivateData *pd, unsigned int line) {
-  return MODE_EXIT;
 }
 
 ModeMode perform_action(EmojiModePrivateData *pd, const Action action,
@@ -148,9 +149,9 @@ ModeMode perform_action(EmojiModePrivateData *pd, const Action action,
   case OPEN_MENU:
     return open_menu(pd, line);
   case EXIT_MENU:
-    return exit_menu(pd, line);
+    return exit_menu(pd);
   case EXIT_SEARCH:
-    return exit_search(pd, line);
+    return MODE_EXIT;
   default:
     g_assert_not_reached();
   }

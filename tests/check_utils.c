@@ -4,11 +4,8 @@
 
 #include "../src/utils.h"
 
-// Private functions under test.
-void append(char **dest, const char *addition);
-void appendn(char **dest, const char *addition, int n);
-void replace(char **dest, const char *replacement);
-void replacen(char **dest, const char *replacement, int n);
+// To be able to test some of the static functions too.
+#include "../src/utils.c"
 
 START_TEST(test_capitalize) {
   g_autofree char *str = g_strdup("hello world");
@@ -375,7 +372,7 @@ START_TEST(test_run_clipboard_adapter) {
 }
 END_TEST
 
-Suite *utils_suite(void) {
+static Suite *utils_suite(void) {
   Suite *s;
   TCase *tc_strings;
   TCase *tc_tokenize;

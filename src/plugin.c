@@ -28,7 +28,7 @@ static inline int in_menu(const EmojiModePrivateData *pd) {
  * arguments and then falling back to the default filename in the XDG data
  * directories.
  */
-FindDataFileResult find_emoji_file(char **path) {
+static FindDataFileResult find_emoji_file(char **path) {
   char *arg = NULL;
   if (find_arg_str("-emoji-file", &arg)) {
     *path = g_strdup(arg);
@@ -144,6 +144,7 @@ static unsigned int emoji_mode_get_num_entries(const Mode *sw) {
  */
 static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
                                   unsigned int selected_line) {
+  UNUSED(input);
   EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
   Event event = EXIT;
 

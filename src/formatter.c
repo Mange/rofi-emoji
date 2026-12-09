@@ -3,9 +3,10 @@
 #include <string.h>
 
 #include "emoji.h"
+#include "formatter.h"
 #include "utils.h"
 
-char *new_format_entry(const char *text) {
+static char *new_format_entry(const char *text) {
   if (text == NULL) {
     return NULL;
   }
