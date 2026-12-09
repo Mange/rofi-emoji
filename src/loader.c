@@ -37,12 +37,19 @@ GPtrArray *read_emojis_from_file(const char *path) {
     return NULL;
   }
 
+  // Start with a reasonable buffer sizes.
   GPtrArray *list = g_ptr_array_new_full(8192, array_emoji_free_item);
-
-  g_autofree char *line = g_malloc(512);
   size_t line_capacity = 512;
-  ssize_t nread = -1;
+  // note: not autofree because using malloc (getline expects a malloced buffer
+  // it can resize)
+  char *line = malloc(line_capacity);
 
+  if (line == NULL) {
+    fclose(file);
+    return NULL;
+  }
+
+  ssize_t nread = -1;
   while ((nread = getline(&line, &line_capacity, file)) != -1) {
     Emoji *emoji = parse_emoji_from_line(line);
     if (emoji == NULL) {
@@ -52,6 +59,7 @@ GPtrArray *read_emojis_from_file(const char *path) {
   }
   fclose(file);
 
+  free(line);
   return list;
 }
 
