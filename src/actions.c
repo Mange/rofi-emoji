@@ -20,16 +20,20 @@ Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
 ModeMode text_adapter_action(const char *action, EmojiModePrivateData *pd,
                              const char *text) {
   g_autofree char *adapter = NULL;
+  g_autoptr(GError) error = NULL;
 
   // Clear old message first to allow new actions to set it.
   g_clear_pointer(&pd->message, g_free);
 
-  if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter,
-                              &(pd->message))) {
-    return RELOAD_DIALOG; // Show message to user.
+  if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter, &error)) {
+    g_prefix_error(&error, "Failed to find clipboard adapter: ");
+    pd->message = g_strdup(error->message);
+    return RELOAD_DIALOG;
   }
 
-  if (!run_clipboard_adapter(adapter, action, text, &(pd->message))) {
+  if (!run_clipboard_adapter(adapter, action, text, &error)) {
+    g_prefix_error(&error, "Failed to run clipboard adapter: ");
+    pd->message = g_strdup(error->message);
     return RELOAD_DIALOG; // Show message to user.
   }
 

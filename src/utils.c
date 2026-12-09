@@ -8,6 +8,9 @@
 #include "loader.h"
 #include "utils.h"
 
+G_DEFINE_QUARK(emoji_find_error, emoji_find_error);
+G_DEFINE_QUARK(emoji_run_error, emoji_run_error);
+
 FindDataFileResult find_data_file(const char *basename, char **path) {
   const char *const *data_dirs = g_get_system_data_dirs();
   return find_data_file_in(data_dirs, basename, path);
@@ -54,7 +57,7 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
   return NOT_A_FILE;
 }
 
-int find_clipboard_adapter(const char *name, char **adapter, char **error) {
+int find_clipboard_adapter(const char *name, char **adapter, GError **error) {
   FindDataFileResult result = find_data_file(name, adapter);
 
   if (result == SUCCESS) {
@@ -62,16 +65,16 @@ int find_clipboard_adapter(const char *name, char **adapter, char **error) {
   }
 
   if (result == CANNOT_DETERMINE_PATH) {
-    *error = g_strdup("Failed to load clipboard-adapter file: The path could "
-                      "not be determined");
+    g_set_error(error, EMOJI_FIND_ERROR, CANNOT_DETERMINE_PATH,
+                "The path could not be determined");
   } else if (result == NOT_A_FILE) {
-    *error =
-        g_markup_printf_escaped("Failed to load clipboard-adapter file: "
-                                "<tt>%s</tt> is not a file\nAlso "
-                                "searched in every path in $XDG_DATA_DIRS.",
-                                *adapter);
+    g_autofree char *path = g_filename_display_name(*adapter);
+    g_set_error(error, EMOJI_FIND_ERROR, NOT_A_FILE,
+                "<tt>%s</tt> is not a file\nAlso searched in every path in "
+                "<tt>$XDG_DATA_DIRS</tt>.",
+                path);
   } else {
-    *error = g_strdup("Unexpected error");
+    g_set_error(error, EMOJI_FIND_ERROR, result, "Unexpected error");
   }
 
   g_clear_pointer(adapter, g_free);
@@ -79,10 +82,9 @@ int find_clipboard_adapter(const char *name, char **adapter, char **error) {
 }
 
 int run_clipboard_adapter(const char *adapter, const char *action,
-                          const char *text, char **error) {
+                          const char *text, GError **error) {
   GPid child_pid;
   gint child_stdin;
-  g_autoptr(GError) spawn_error = NULL;
   int spawn_result = g_spawn_async_with_pipes_and_fds(
       /* working_directory */ NULL,
       /* argv */ (const char *[]){adapter, action, NULL},
@@ -104,11 +106,9 @@ int run_clipboard_adapter(const char *adapter, const char *action,
       /* standard_input */ &child_stdin,
       /* standard_output */ NULL,
       /* standard_error */ NULL,
-      /* error */ &spawn_error);
+      /* error */ error);
 
   if (!spawn_result) {
-    *error = g_strdup_printf("Failed to run clipboard-adapter: %s",
-                             spawn_error->message);
     return FALSE;
   }
 
@@ -128,25 +128,28 @@ int run_clipboard_adapter(const char *adapter, const char *action,
   g_spawn_close_pid(child_pid);
 
   if (child_stream == NULL) {
-    *error = g_strdup("Failed to open child's stdin");
+    g_set_error(error, EMOJI_RUN_ERROR, RUN_IO_ERROR,
+                "Failed to open child's stdin: %s", g_strerror(errno));
     return FALSE;
   }
 
   if (wait_result < 0) {
-    *error = g_strdup_printf(
-        "Could not wait for child process (PID %i) to close", child_pid);
+    g_set_error(error, EMOJI_RUN_ERROR, RUN_IO_ERROR,
+                "Failed to wait for child process (PID %i): %s", child_pid,
+                g_strerror(errno));
     return FALSE;
   }
 
   if (WIFSIGNALED(raw_status)) {
-    *error = g_strdup_printf("clipboard-adapter was terminated by signal %d",
-                             WTERMSIG(raw_status));
+    g_set_error(error, EMOJI_RUN_ERROR, RUN_TERMINATED_BY_SIGNAL,
+                "clipboard-adapter was terminated by signal %d",
+                WTERMSIG(raw_status));
     return FALSE;
   }
 
   if (!WIFEXITED(raw_status) || WEXITSTATUS(raw_status) != 0) {
-    *error = g_strdup_printf("clipboard-adapter exited with %d",
-                             WEXITSTATUS(raw_status));
+    g_set_error(error, EMOJI_RUN_ERROR, RUN_EXITED_WITH_NONZERO_STATUS,
+                "clipboard-adapter exited with %d", WEXITSTATUS(raw_status));
     return FALSE;
   }
 
