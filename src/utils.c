@@ -1,11 +1,7 @@
-#include <errno.h>
+#include <gio/gio.h>
 #include <glib.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#include <string.h>
 
-#include "loader.h"
 #include "utils.h"
 
 G_DEFINE_QUARK(emoji_find_error, emoji_find_error);
@@ -83,73 +79,29 @@ int find_clipboard_adapter(const char *name, char **adapter, GError **error) {
 
 int run_clipboard_adapter(const char *adapter, const char *action,
                           const char *text, GError **error) {
-  GPid child_pid;
-  gint child_stdin;
-  int spawn_result = g_spawn_async_with_pipes_and_fds(
-      /* working_directory */ NULL,
-      /* argv */ (const char *[]){adapter, action, NULL},
-      /* envp */ NULL,
-
-      // G_SPAWN_DO_NOT_REAP_CHILD allows us to call waitpid and get the staus
-      // code.
-      /* flags */ (G_SPAWN_DEFAULT | G_SPAWN_DO_NOT_REAP_CHILD),
-
-      /* child_setup */ NULL,
-      /* user_data */ NULL,
-      /* stdin_fd */ -1,
-      /* stdout_fd */ -1,
-      /* stderr_fd */ -1,
-      /* source_fds */ NULL,
-      /* target_fds */ NULL,
-      /* n_fds */ 0,
-      /* child_pid */ &child_pid,
-      /* standard_input */ &child_stdin,
-      /* standard_output */ NULL,
-      /* standard_error */ NULL,
-      /* error */ error);
-
-  if (!spawn_result) {
+  g_autoptr(GSubprocess) proc = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE,
+                                                 error, adapter, action, NULL);
+  if (proc == NULL) {
     return FALSE;
   }
 
-  FILE *child_stream;
-  child_stream = fdopen(child_stdin, "ab");
-  if (child_stream) {
-    fprintf(child_stream, "%s", text);
-    fclose(child_stream);
-  } else {
-    close(child_stdin);
-  }
-
-  // Always wait for the child process and clean it up, even if stdin failed to
-  // open.
-  int raw_status = -1;
-  pid_t wait_result = waitpid(child_pid, &raw_status, 0);
-  g_spawn_close_pid(child_pid);
-
-  if (child_stream == NULL) {
-    g_set_error(error, EMOJI_RUN_ERROR, RUN_IO_ERROR,
-                "Failed to open child's stdin: %s", g_strerror(errno));
+  if (!g_subprocess_communicate_utf8(proc, text, NULL, NULL, NULL, error)) {
     return FALSE;
   }
 
-  if (wait_result < 0) {
-    g_set_error(error, EMOJI_RUN_ERROR, RUN_IO_ERROR,
-                "Failed to wait for child process (PID %i): %s", child_pid,
-                g_strerror(errno));
-    return FALSE;
-  }
-
-  if (WIFSIGNALED(raw_status)) {
-    g_set_error(error, EMOJI_RUN_ERROR, RUN_TERMINATED_BY_SIGNAL,
-                "clipboard-adapter was terminated by signal %d",
-                WTERMSIG(raw_status));
-    return FALSE;
-  }
-
-  if (!WIFEXITED(raw_status) || WEXITSTATUS(raw_status) != 0) {
-    g_set_error(error, EMOJI_RUN_ERROR, RUN_EXITED_WITH_NONZERO_STATUS,
-                "clipboard-adapter exited with %d", WEXITSTATUS(raw_status));
+  if (!g_subprocess_get_successful(proc)) {
+    if (g_subprocess_get_if_exited(proc)) {
+      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
+                  "clipboard-adapter exited with %d",
+                  g_subprocess_get_exit_status(proc));
+    } else if (g_subprocess_get_if_signaled(proc)) {
+      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
+                  "clipboard-adapter was terminated by signal %s",
+                  g_strsignal(g_subprocess_get_term_sig(proc)));
+    } else {
+      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
+                  "clipboard-adapter did not exit cleanly");
+    }
     return FALSE;
   }
 

@@ -345,14 +345,14 @@ START_TEST(test_run_clipboard_adapter) {
   result = run_clipboard_adapter(adapter, "fail1", "data", &error);
   ck_assert_int_eq(result, FALSE);
   ck_assert_ptr_nonnull(error);
-  ck_assert_int_eq(error->code, RUN_EXITED_WITH_NONZERO_STATUS);
+  ck_assert_int_eq(error->code, RUN_EXIT_ERROR);
   ck_assert_str_eq(error->message, "clipboard-adapter exited with 1");
   g_clear_pointer(&error, g_error_free);
 
   result = run_clipboard_adapter(adapter, "fail2", "data", &error);
   ck_assert_int_eq(result, FALSE);
   ck_assert_ptr_nonnull(error);
-  ck_assert_int_eq(error->code, RUN_EXITED_WITH_NONZERO_STATUS);
+  ck_assert_int_eq(error->code, RUN_EXIT_ERROR);
   ck_assert_str_eq(error->message, "clipboard-adapter exited with 2");
   g_clear_pointer(&error, g_error_free);
 

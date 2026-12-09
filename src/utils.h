@@ -20,8 +20,7 @@ typedef enum {
 
 typedef enum {
   RUN_IO_ERROR = 1,
-  RUN_TERMINATED_BY_SIGNAL = 2,
-  RUN_EXITED_WITH_NONZERO_STATUS = 3,
+  RUN_EXIT_ERROR = 2,
 } RunClipboardAdapterError;
 #define EMOJI_RUN_ERROR (emoji_run_error_quark())
 
