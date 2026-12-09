@@ -5,8 +5,8 @@
 #include "search.h"
 #include "utils.h"
 
-const char *DEFAULT_FORMAT = "{emoji} <span weight='bold'>{name}</span>"
-                             "[ <span size='small'>({keywords})</span>]";
+static const char *DEFAULT_FORMAT = "{emoji} <span weight='bold'>{name}</span>"
+                                    "[ <span size='small'>({keywords})</span>]";
 
 static char **generate_matcher_strings(GPtrArray *list);
 

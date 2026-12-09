@@ -85,9 +85,9 @@ static int emoji_mode_init(Mode *sw) {
     pd->format = g_strdup(format);
   }
 
-  char *mode;
-  if (find_arg_str("-emoji-mode", &mode)) {
-    pd->search_default_action = parse_action(mode);
+  char *emoji_mode;
+  if (find_arg_str("-emoji-mode", &emoji_mode)) {
+    pd->search_default_action = parse_action(emoji_mode);
   }
 
   get_emoji(pd);

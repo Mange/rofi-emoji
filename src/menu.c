@@ -4,7 +4,7 @@
 #include "menu.h"
 #include "utils.h"
 
-const int NUM_MENU_ITEMS = 6;
+static const int NUM_MENU_ITEMS = 6;
 typedef enum {
   EMOJI_MENU_PRIMARY = 0,
   EMOJI_MENU_SECONDARY = 1,

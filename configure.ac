@@ -40,7 +40,7 @@ dnl ---------------------------------------------------------------------
 AM_CFLAGS="-Wall -Wextra -fvisibility=hidden"
 
 AX_APPEND_COMPILE_FLAGS(
-  [-Wparentheses -pedantic -Wunreachable-code -Wmissing-prototypes -Wstrict-prototypes],
+  [-Wparentheses -pedantic -Wunreachable-code -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wmissing-variable-declarations],
   [WARN_CFLAGS],
   [-Werror],
 )
