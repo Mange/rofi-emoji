@@ -37,8 +37,7 @@ GPtrArray *read_emojis_from_file(const char *path) {
     return NULL;
   }
 
-  GPtrArray *list = g_ptr_array_sized_new(8192);
-  g_ptr_array_set_free_func(list, array_emoji_free_item);
+  GPtrArray *list = g_ptr_array_new_full(8192, array_emoji_free_item);
 
   g_autofree char *line = g_malloc(512);
   size_t line_capacity = 512;

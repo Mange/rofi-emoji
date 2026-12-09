@@ -4,7 +4,7 @@
 
 Emoji *emoji_new(const char *bytes, const char *name, const char *group,
                  const char *subgroup, const char *const *keywords) {
-  Emoji *emoji = g_new(Emoji, 1);
+  Emoji *emoji = g_new0(Emoji, 1);
   emoji->bytes = g_strdup(bytes);
   emoji->name = g_strdup(name);
   emoji->group = g_strdup(group);
@@ -17,7 +17,7 @@ Emoji *emoji_new(const char *bytes, const char *name, const char *group,
 
 Emoji *emoji_new_owned(char *bytes, char *name, char *group, char *subgroup,
                        char **keywords) {
-  Emoji *emoji = g_new(Emoji, 1);
+  Emoji *emoji = g_new0(Emoji, 1);
   emoji->bytes = bytes;
   emoji->name = name;
   emoji->group = group;
