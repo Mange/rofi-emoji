@@ -180,67 +180,76 @@ START_TEST(test_find_data_file_in) {
                                    TEST_DATA_DIR "/second", NULL};
 
   g_autofree char *path = NULL;
-  FindDataFileResult result;
+  g_autoptr(GError) error = NULL;
 
   // Finds the file in the first directory.
-  result = find_data_file_in(data_dirs, "in-first", &path);
-  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_msg(find_data_file_in(data_dirs, "in-first", &path, &error) == TRUE,
+                "find_data_file_in returned FALSE: %s", error->message);
   ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/in-first");
   g_clear_pointer(&path, g_free);
+  g_clear_pointer(&error, g_error_free);
 
   // Finds the file in the second directory.
-  result = find_data_file_in(data_dirs, "in-second", &path);
-  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_msg(find_data_file_in(data_dirs, "in-second", &path, &error) ==
+                    TRUE,
+                "find_data_file_in returned FALSE: %s", error->message);
   ck_assert_str_eq(path, TEST_DATA_DIR "/second/rofi-emoji/in-second");
   g_clear_pointer(&path, g_free);
+  g_clear_pointer(&error, g_error_free);
 
   // Prefers the first directory if the file exists in both.
-  result = find_data_file_in(data_dirs, "in-both", &path);
-  ck_assert_int_eq(result, SUCCESS);
+  ck_assert_msg(find_data_file_in(data_dirs, "in-both", &path, &error) == TRUE,
+                "find_data_file_in returned FALSE: %s", error->message);
   ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/in-both");
   g_clear_pointer(&path, g_free);
+  g_clear_pointer(&error, g_error_free);
 
-  // Passing empty list returns CANNOT_DETERMINE_PATH.
-  result = find_data_file_in(NULL, "in-first", &path);
-  ck_assert_int_eq(result, CANNOT_DETERMINE_PATH);
+  // Non-existent file lists all the paths searched.
+  ck_assert_int_eq(
+      find_data_file_in(data_dirs, "does-not-exist", &path, &error), FALSE);
   ck_assert_ptr_null(path);
+  ck_assert_ptr_nonnull(error);
 
-  // Non-existent file returns NOT_A_FILE, but still sets path to the expected
-  // path.
-  result = find_data_file_in(data_dirs, "does-not-exist", &path);
-  ck_assert_int_eq(result, NOT_A_FILE);
-  ck_assert_str_eq(path, TEST_DATA_DIR "/first/rofi-emoji/does-not-exist");
-  g_clear_pointer(&path, g_free);
+  char *expected = TEST_DATA_DIR "/first/rofi-emoji/does-not-exist";
+  ck_assert_msg(strstr(error->message, expected),
+                "Error message does not contain expected path (\"%s\"): %s",
+                expected, error->message);
+
+  expected = TEST_DATA_DIR "/second/rofi-emoji/does-not-exist";
+  ck_assert_msg(strstr(error->message, expected),
+                "Error message does not contain expected path (\"%s\"): %s",
+                expected, error->message);
+  g_clear_pointer(&error, g_error_free);
 }
 END_TEST
 
 START_TEST(test_find_clipboard_adapter) {
-  gboolean result;
   g_autofree char *adapter = NULL;
   g_autoptr(GError) error = NULL;
 
   //
   // Finds the adapter in the second directory.
   //
-  result = find_clipboard_adapter("clipboard-adapter.sh", &adapter, &error);
-  ck_assert_msg(result == TRUE, "find_clipboard_adapter returned FALSE: %s",
-                error->message);
+  ck_assert_msg(
+      find_clipboard_adapter("clipboard-adapter.sh", &adapter, &error) == TRUE,
+      "find_clipboard_adapter returned FALSE: %s", error->message);
+  ck_assert_ptr_null(error);
   ck_assert_str_eq(adapter,
                    TEST_DATA_DIR "/second/rofi-emoji/clipboard-adapter.sh");
-  ck_assert_ptr_null(error);
   g_clear_pointer(&adapter, g_free);
 
   //
   // Sets an error if adapter is not found.
   //
-  result = find_clipboard_adapter("does-not-exist.sh", &adapter, &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(
+      find_clipboard_adapter("does-not-exist.sh", &adapter, &error), FALSE);
   ck_assert_ptr_null(adapter);
   ck_assert_ptr_nonnull(error);
   // The first directory path is present in the error message.
-  g_autofree char *expected_path = g_strdup_printf(
-      "<tt>%s</tt>", TEST_DATA_DIR "/first/rofi-emoji/does-not-exist.sh");
-  ck_assert_ptr_nonnull(strstr(error->message, expected_path));
+  char *expected = TEST_DATA_DIR "/first/rofi-emoji/does-not-exist.sh";
+  ck_assert_msg(strstr(error->message, expected),
+                "Error message does not contain expected path (\"%s\"): %s",
+                expected, error->message);
   g_clear_pointer(&error, g_error_free);
 }
 END_TEST
@@ -249,51 +258,48 @@ START_TEST(test_run_clipboard_adapter) {
   // See adapter source code for the behaviors of each scenario.
   char *adapter = TEST_DATA_DIR "/second/rofi-emoji/clipboard-adapter.sh";
   g_autoptr(GError) error = NULL;
-  gboolean result;
 
   //
   // Successful adapter call reads the emoji data correctly.
   //
-  result = run_clipboard_adapter(adapter, "verify", "correct", &error);
-  ck_assert_msg(result == TRUE, "run_clipboard_adapter returned FALSE: %s",
-                error->message);
+  ck_assert_msg(run_clipboard_adapter(adapter, "verify", "correct", &error) ==
+                    TRUE,
+                "run_clipboard_adapter returned FALSE: %s", error->message);
   ck_assert_ptr_null(error);
   // Sanity check: Wrong emoji contents fails verification.
-  result = run_clipboard_adapter(adapter, "verify", "wrong", &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(run_clipboard_adapter(adapter, "verify", "wrong", &error),
+                   FALSE);
   g_clear_pointer(&error, g_error_free);
 
   //
   // Adapter exiting with non-zero exit code is reported as an error.
   //
-  result = run_clipboard_adapter(adapter, "fail1", "data", &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(run_clipboard_adapter(adapter, "fail1", "data", &error),
+                   FALSE);
   ck_assert_ptr_nonnull(error);
-  ck_assert_int_eq(error->code, RUN_EXIT_ERROR);
   ck_assert_str_eq(error->message, "clipboard-adapter exited with 1");
   g_clear_pointer(&error, g_error_free);
 
-  result = run_clipboard_adapter(adapter, "fail2", "data", &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(run_clipboard_adapter(adapter, "fail2", "data", &error),
+                   FALSE);
   ck_assert_ptr_nonnull(error);
-  ck_assert_int_eq(error->code, RUN_EXIT_ERROR);
   ck_assert_str_eq(error->message, "clipboard-adapter exited with 2");
   g_clear_pointer(&error, g_error_free);
 
   //
   // Handles pipes closing early.
   //
-  result = run_clipboard_adapter(adapter, "die", "data", &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(run_clipboard_adapter(adapter, "die", "data", &error),
+                   FALSE);
   ck_assert_ptr_nonnull(error);
   g_clear_pointer(&error, g_error_free);
 
   //
   // Failing to execute is an error.
   //
-  result =
-      run_clipboard_adapter("does-not-exist.sh", "verify", "correct", &error);
-  ck_assert_int_eq(result, FALSE);
+  ck_assert_int_eq(
+      run_clipboard_adapter("does-not-exist.sh", "verify", "correct", &error),
+      FALSE);
   ck_assert_ptr_nonnull(error);
   g_clear_pointer(&error, g_error_free);
 }

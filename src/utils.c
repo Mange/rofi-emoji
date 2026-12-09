@@ -7,20 +7,15 @@
 G_DEFINE_QUARK(emoji_find_error_quark, emoji_find_error)
 G_DEFINE_QUARK(emoji_run_error_quark, emoji_run_error)
 
-FindDataFileResult find_data_file(const char *basename, char **path) {
+gboolean find_data_file(const char *basename, char **path, GError **error) {
   const char *const *data_dirs = g_get_system_data_dirs();
-  return find_data_file_in(data_dirs, basename, path);
+  return find_data_file_in(data_dirs, basename, path, error);
 }
 
-FindDataFileResult find_data_file_in(const char *const *data_dirs,
-                                     const char *basename, char **path) {
-  if (data_dirs == NULL) {
-    return CANNOT_DETERMINE_PATH;
-  }
-
-  // Store first path in case file cannot be found; this path will then be the
-  // path reported to the user in the error message.
-  g_autofree char *first_path = NULL;
+gboolean find_data_file_in(const char *const *data_dirs, const char *basename,
+                           char **path, GError **error) {
+  g_assert(data_dirs != NULL);
+  g_autoptr(GString) paths = g_string_new("");
 
   for (const char *const *dir = data_dirs; *dir != NULL; dir++) {
     g_autofree char *current_path =
@@ -28,41 +23,34 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
 
     if (g_file_test(current_path, G_FILE_TEST_IS_REGULAR)) {
       *path = g_steal_pointer(&current_path);
-      return SUCCESS;
+      g_clear_error(error);
+      return TRUE;
     }
 
-    if (first_path == NULL) {
-      first_path = g_steal_pointer(&current_path);
+    if (paths->len > 0) {
+      g_string_append_c(paths, '\n');
     }
+    g_string_append(paths, current_path);
   }
 
-  *path = g_steal_pointer(&first_path);
-  return NOT_A_FILE;
+  g_autofree char *display_name = g_filename_display_name(basename);
+  g_set_error(error, EMOJI_FIND_ERROR, 0,
+              "<tt>%s</tt> could not be find in any of the directories:\n%s",
+              display_name, paths->str);
+
+  *path = NULL;
+  return FALSE;
 }
 
 gboolean find_clipboard_adapter(const char *name, char **adapter,
                                 GError **error) {
-  FindDataFileResult result = find_data_file(name, adapter);
-
-  if (result == SUCCESS) {
-    return TRUE;
+  if (!find_data_file(name, adapter, error)) {
+    g_prefix_error(error, "Failed to find clipboard adapter:");
+    g_clear_pointer(adapter, g_free);
+    return FALSE;
   }
 
-  if (result == CANNOT_DETERMINE_PATH) {
-    g_set_error(error, EMOJI_FIND_ERROR, CANNOT_DETERMINE_PATH,
-                "The path could not be determined");
-  } else if (result == NOT_A_FILE) {
-    g_autofree char *path = g_filename_display_name(*adapter);
-    g_set_error(error, EMOJI_FIND_ERROR, NOT_A_FILE,
-                "<tt>%s</tt> is not a file\nAlso searched in every path in "
-                "<tt>$XDG_DATA_DIRS</tt>.",
-                path);
-  } else {
-    g_set_error(error, EMOJI_FIND_ERROR, result, "Unexpected error");
-  }
-
-  g_clear_pointer(adapter, g_free);
-  return FALSE;
+  return TRUE;
 }
 
 gboolean run_clipboard_adapter(const char *adapter, const char *action,
@@ -79,15 +67,14 @@ gboolean run_clipboard_adapter(const char *adapter, const char *action,
 
   if (!g_subprocess_get_successful(proc)) {
     if (g_subprocess_get_if_exited(proc)) {
-      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
-                  "clipboard-adapter exited with %d",
+      g_set_error(error, EMOJI_RUN_ERROR, 0, "clipboard-adapter exited with %d",
                   g_subprocess_get_exit_status(proc));
     } else if (g_subprocess_get_if_signaled(proc)) {
-      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
+      g_set_error(error, EMOJI_RUN_ERROR, 0,
                   "clipboard-adapter was terminated by signal %s",
                   g_strsignal(g_subprocess_get_term_sig(proc)));
     } else {
-      g_set_error(error, EMOJI_RUN_ERROR, RUN_EXIT_ERROR,
+      g_set_error(error, EMOJI_RUN_ERROR, 0,
                   "clipboard-adapter did not exit cleanly");
     }
     return FALSE;

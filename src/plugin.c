@@ -28,39 +28,36 @@ static inline gboolean in_menu(const EmojiModePrivateData *pd) {
  * arguments and then falling back to the default filename in the XDG data
  * directories.
  */
-static FindDataFileResult find_emoji_file(char **path) {
+static gboolean find_emoji_file(char **path, GError **error) {
   char *arg = NULL;
   if (find_arg_str("-emoji-file", &arg)) {
-    *path = g_strdup(arg);
-    if (g_file_test(*path, G_FILE_TEST_IS_REGULAR)) {
-      return SUCCESS;
-    } else {
-      return NOT_A_FILE;
+    if (!g_file_test(arg, G_FILE_TEST_IS_REGULAR)) {
+      g_autofree char *display_name = g_filename_display_name(arg);
+      g_set_error(error, EMOJI_FIND_ERROR, 0, "<tt>%s</tt> is not a file.",
+                  display_name);
+      return FALSE;
     }
+
+    *path = g_strdup(arg);
+    g_clear_error(error);
+    return TRUE;
   }
 
-  return find_data_file("all_emojis.txt", path);
+  return find_data_file("all_emojis.txt", path, error);
 }
 
 static void get_emoji(EmojiModePrivateData *pd) {
   g_autofree char *path = NULL;
-  FindDataFileResult result = find_emoji_file(&path);
+  g_autoptr(GError) error = NULL;
+
+  if (!find_emoji_file(&path, &error)) {
+    g_clear_pointer(&pd->message, g_free);
+    pd->message = g_strdup(error->message);
+    return;
+  }
 
   g_clear_pointer(&pd->emojis, g_ptr_array_unref);
-
-  switch (result) {
-  case SUCCESS:
-    pd->emojis = read_emojis_from_file(path);
-    break;
-  case CANNOT_DETERMINE_PATH:
-    pd->message =
-        g_strdup("Failed to load emoji file: The path could not be determined");
-    break;
-  case NOT_A_FILE:
-    pd->message = g_markup_printf_escaped(
-        "Failed to load emoji file: <tt>%s</tt> is not a file", path);
-    break;
-  }
+  pd->emojis = read_emojis_from_file(path);
 }
 
 /**
