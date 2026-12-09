@@ -32,7 +32,7 @@ static FindDataFileResult find_emoji_file(char **path) {
   char *arg = NULL;
   if (find_arg_str("-emoji-file", &arg)) {
     *path = g_strdup(arg);
-    if (g_file_test(*path, G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR)) {
+    if (g_file_test(*path, G_FILE_TEST_IS_REGULAR)) {
       return SUCCESS;
     } else {
       return NOT_A_FILE;

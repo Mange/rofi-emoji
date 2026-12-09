@@ -32,8 +32,7 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
       return CANNOT_DETERMINE_PATH;
     }
 
-    if (g_file_test(current_path,
-                    (G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR))) {
+    if (g_file_test(current_path, G_FILE_TEST_IS_REGULAR)) {
       *path = g_steal_pointer(&current_path);
       return SUCCESS;
     }
