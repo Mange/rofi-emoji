@@ -22,15 +22,9 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
   // path reported to the user in the error message.
   g_autofree char *first_path = NULL;
 
-  size_t index = 0;
-  char const *data_dir = data_dirs[index];
-  while (1) {
+  for (const char *const *dir = data_dirs; *dir != NULL; dir++) {
     g_autofree char *current_path =
-        g_build_filename(data_dir, "rofi-emoji", basename, NULL);
-
-    if (current_path == NULL) {
-      return CANNOT_DETERMINE_PATH;
-    }
+        g_build_filename(*dir, "rofi-emoji", basename, NULL);
 
     if (g_file_test(current_path, G_FILE_TEST_IS_REGULAR)) {
       *path = g_steal_pointer(&current_path);
@@ -39,12 +33,6 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
 
     if (first_path == NULL) {
       first_path = g_steal_pointer(&current_path);
-    }
-
-    index += 1;
-    data_dir = data_dirs[index];
-    if (data_dir == NULL) {
-      break;
     }
   }
 
