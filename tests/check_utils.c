@@ -215,7 +215,7 @@ START_TEST(test_find_data_file_in) {
 END_TEST
 
 START_TEST(test_find_clipboard_adapter) {
-  int result;
+  gboolean result;
   g_autofree char *adapter = NULL;
   g_autoptr(GError) error = NULL;
 
@@ -249,7 +249,7 @@ START_TEST(test_run_clipboard_adapter) {
   // See adapter source code for the behaviors of each scenario.
   char *adapter = TEST_DATA_DIR "/second/rofi-emoji/clipboard-adapter.sh";
   g_autoptr(GError) error = NULL;
-  int result;
+  gboolean result;
 
   //
   // Successful adapter call reads the emoji data correctly.
@@ -346,7 +346,7 @@ int main(void) {
   g_setenv("XDG_DATA_DIRS", TEST_DATA_DIR "/first:" TEST_DATA_DIR "/second",
            TRUE);
 
-  int number_failed;
+  guint number_failed;
   Suite *s;
   SRunner *sr;
 

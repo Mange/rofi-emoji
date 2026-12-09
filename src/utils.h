@@ -29,9 +29,10 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
                                      const char *basename, char **path);
 FindDataFileResult find_data_file(const char *basename, char **path);
 
-int find_clipboard_adapter(const char *name, char **adapter, GError **error);
-int run_clipboard_adapter(const char *adapter, const char *action,
-                          const char *text, GError **error);
+gboolean find_clipboard_adapter(const char *name, char **adapter,
+                                GError **error);
+gboolean run_clipboard_adapter(const char *adapter, const char *action,
+                               const char *text, GError **error);
 void capitalize(char *text);
 
 void tokenize_search(const char *input, char **query, char **group_query,

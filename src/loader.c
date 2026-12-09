@@ -22,7 +22,7 @@ const char *scan_until(const char until, const char *input, char **result) {
     return input;
   }
 
-  int length = (index - input);
+  ptrdiff_t length = (index - input);
   *result = g_strndup(input, length);
 
   // Advance input to character after the `until` character.
@@ -68,8 +68,8 @@ static void strip_and_capitalize(char *str) {
   capitalize(str);
 }
 
-static int scan_line(const char *line, char **bytes, char **name, char **group,
-                     char **subgroup, char **keywords) {
+static gboolean scan_line(const char *line, char **bytes, char **name,
+                          char **group, char **subgroup, char **keywords) {
   // If something failed, then all outputs should be null.
   *bytes = NULL;
   *group = NULL;
@@ -132,7 +132,7 @@ static char **build_keyword_list(const char *keywords_str, const char *name) {
   g_autoptr(GStrvBuilder) builder = g_strv_builder_new();
   g_auto(GStrv) keywords = g_strsplit(keywords_str, "|", -1);
 
-  for (int i = 0; keywords[i] != NULL; i++) {
+  for (size_t i = 0; keywords[i] != NULL; i++) {
     char *keyword = keywords[i];
     strip_and_capitalize(keyword);
     g_autofree char *keyword_casefold = g_utf8_casefold(keyword, -1);

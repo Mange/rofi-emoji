@@ -166,7 +166,7 @@ int main(void) {
   g_setenv("XDG_DATA_DIRS", TEST_DATA_DIR "/first:" TEST_DATA_DIR "/second",
            TRUE);
 
-  int number_failed;
+  size_t number_failed;
   Suite *s;
   SRunner *sr;
 

@@ -22,7 +22,7 @@ static const struct {
 };
 
 Action parse_action(const char *name) {
-  for (gsize i = 0; i < G_N_ELEMENTS(action_map); ++i) {
+  for (size_t i = 0; i < G_N_ELEMENTS(action_map); ++i) {
     if (strcmp(name, action_map[i].name) == 0) {
       return action_map[i].action;
     }

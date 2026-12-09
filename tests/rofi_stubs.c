@@ -30,7 +30,7 @@ void mode_set_private_data(Mode *mode, void *pd) { mode->private_data = pd; }
  * Argument accessing mocks.
  */
 static char **rofi_argv = NULL;
-static int rofi_argc = 0;
+static size_t rofi_argc = 0;
 
 char **_set_rofi_args(char **strv) {
   char **old = rofi_argv;
@@ -40,7 +40,7 @@ char **_set_rofi_args(char **strv) {
 }
 
 int find_arg(const char *const key) {
-  for (int i = 0; i < rofi_argc; i++) {
+  for (size_t i = 0; i < rofi_argc; i++) {
     if (strcasecmp(rofi_argv[i], key) == 0) {
       return i;
     }
@@ -50,7 +50,8 @@ int find_arg(const char *const key) {
 
 int find_arg_str(const char *const key, char **val) {
   int index = find_arg(key);
-  if (index < 0 || index + 1 >= rofi_argc) {
+
+  if (index < 0 || ((size_t)index) + 1 >= rofi_argc) {
     return FALSE;
   }
 

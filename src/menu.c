@@ -4,7 +4,7 @@
 #include "menu.h"
 #include "utils.h"
 
-static const int NUM_MENU_ITEMS = 6;
+static const size_t NUM_MENU_ITEMS = 6;
 typedef enum {
   EMOJI_MENU_PRIMARY = 0,
   EMOJI_MENU_SECONDARY = 1,
@@ -47,7 +47,7 @@ void emoji_menu_init(EmojiModePrivateData *pd) {
 
   if (pd->selected_emoji != NULL) {
     char **items = g_new0(char *, NUM_MENU_ITEMS + 1);
-    for (int i = 0; i < NUM_MENU_ITEMS; ++i) {
+    for (size_t i = 0; i < NUM_MENU_ITEMS; ++i) {
       items[i] = emoji_menu_get_display_value(pd, i);
     }
 

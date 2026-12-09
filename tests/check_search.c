@@ -250,7 +250,7 @@ static Suite *search_suite(void) {
 }
 
 int main(void) {
-  int number_failed;
+  size_t number_failed;
   Suite *s;
   SRunner *sr;
 

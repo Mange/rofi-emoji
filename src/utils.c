@@ -22,7 +22,7 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
   // path reported to the user in the error message.
   g_autofree char *first_path = NULL;
 
-  int index = 0;
+  size_t index = 0;
   char const *data_dir = data_dirs[index];
   while (1) {
     g_autofree char *current_path =
@@ -52,7 +52,8 @@ FindDataFileResult find_data_file_in(const char *const *data_dirs,
   return NOT_A_FILE;
 }
 
-int find_clipboard_adapter(const char *name, char **adapter, GError **error) {
+gboolean find_clipboard_adapter(const char *name, char **adapter,
+                                GError **error) {
   FindDataFileResult result = find_data_file(name, adapter);
 
   if (result == SUCCESS) {
@@ -76,8 +77,8 @@ int find_clipboard_adapter(const char *name, char **adapter, GError **error) {
   return FALSE;
 }
 
-int run_clipboard_adapter(const char *adapter, const char *action,
-                          const char *text, GError **error) {
+gboolean run_clipboard_adapter(const char *adapter, const char *action,
+                               const char *text, GError **error) {
   g_autoptr(GSubprocess) proc = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE,
                                                  error, adapter, action, NULL);
   if (proc == NULL) {
@@ -130,7 +131,7 @@ static void append_word(GString *builder, const char prefix,
     stripped++;
   }
 
-  unsigned long len = strlen(stripped);
+  size_t len = strlen(stripped);
 
   // Input word was just the prefix character (possibly repeated).
   if (len == 0) {
@@ -183,11 +184,10 @@ void tokenize_search(const char *input, char **query, char **group_query,
 }
 
 char *codepoint(const char *bytes) {
-  int added = 0;
   g_autoptr(GString) str = g_string_new("");
 
   while (bytes[0] != '\0') {
-    if (added > 0) {
+    if (str->len > 0) {
       g_string_append(str, " ");
     }
 
@@ -199,7 +199,6 @@ char *codepoint(const char *bytes) {
     } else {
       g_string_append_printf(str, "U+%04X", c);
     }
-    added++;
     bytes = g_utf8_find_next_char(bytes, NULL);
   }
 

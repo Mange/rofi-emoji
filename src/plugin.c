@@ -19,7 +19,7 @@
 
 G_MODULE_EXPORT Mode mode;
 
-static inline int in_menu(const EmojiModePrivateData *pd) {
+static inline gboolean in_menu(const EmojiModePrivateData *pd) {
   return pd->selected_emoji != NULL;
 }
 
@@ -70,7 +70,7 @@ static void get_emoji(EmojiModePrivateData *pd) {
  *
  * @returns FALSE if there was a failure, TRUE if successful
  */
-static int emoji_mode_init(Mode *sw) {
+static gboolean emoji_mode_init(Mode *sw) {
   if (mode_get_private_data(sw)) {
     return TRUE;
   }
