@@ -1,5 +1,5 @@
 ACLOCAL_AMFLAGS = -I m4
-plugindir = $(rofi_PLUGIN_INSTALL_DIR)
+plugindir = $(ROFI_PLUGIN_INSTALL_DIR)
 
 # rofi's pluginsdir is outside --prefix; keep distcheck inside it.
 AM_DISTCHECK_CONFIGURE_FLAGS = --with-rofi-plugindir='$${libdir}/rofi'
@@ -14,10 +14,12 @@ AM_CFLAGS += $(WARN_CFLAGS) $(DEVELOPMENT_FLAGS)
 AM_LDFLAGS = $(DEVELOPMENT_FLAGS)
 AM_TESTS_ENVIRONMENT = ASAN_OPTIONS='detect_leaks=1:abort_on_error=1'; export ASAN_OPTIONS;
 
-AM_CPPFLAGS = $(glib_CFLAGS) $(rofi_CFLAGS) $(cairo_CFLAGS) \
+AM_CPPFLAGS = $(GLIB_CFLAGS) $(ROFI_CFLAGS) $(CAIRO_CFLAGS) \
 							-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_68 \
 							-DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_68
-DEP_LIBS = $(glib_LIBS) $(rofi_LIBS) $(cairo_LIBS)
+# Note: Cairo does not need to be linked; we don't use it. Flags must be
+# included because Rofi `#include <cairo.h>`.
+DEP_LIBS = $(GLIB_LIBS) $(ROFI_LIBS)
 
 # All plugin code, except the entry point. Linked into both the plugin and
 # the tests, so every file is only compiled once.

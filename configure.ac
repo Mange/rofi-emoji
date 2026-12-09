@@ -34,10 +34,9 @@ dnl ---------------------------------------------------------------------
 dnl Check dependencies
 dnl ---------------------------------------------------------------------
 PKG_PROG_PKG_CONFIG
-
-PKG_CHECK_MODULES([glib],     [glib-2.0 >= 2.68 gio-unix-2.0 gmodule-2.0 ])
-PKG_CHECK_MODULES([cairo],    [cairo])
-PKG_CHECK_MODULES([rofi],     [rofi])
+PKG_CHECK_MODULES([GLIB],     [glib-2.0 >= 2.68 gio-2.0 gmodule-2.0 ])
+PKG_CHECK_MODULES([CAIRO],    [cairo])
+PKG_CHECK_MODULES([ROFI],     [rofi])
 
 dnl ---------------------------------------------------------------------
 dnl Arguments
@@ -55,12 +54,12 @@ AM_CONDITIONAL([HAVE_CHECK], [test "x$with_check" = "xyes"])
 AC_ARG_WITH([rofi-plugindir],
   [AS_HELP_STRING([--with-rofi-plugindir=DIR],
     [where to install the plugin @<:@default: rofi pluginsdir from pkg-config@:>@])],
-  [rofi_PLUGIN_INSTALL_DIR="$withval"],
-  [PKG_CHECK_VAR([rofi_PLUGIN_INSTALL_DIR], [rofi], [pluginsdir], [], [
+  [ROFI_PLUGIN_INSTALL_DIR="$withval"],
+  [PKG_CHECK_VAR([ROFI_PLUGIN_INSTALL_DIR], [rofi], [pluginsdir], [], [
     AC_MSG_ERROR([rofi pluginsdir not found via pkg-config; pass --with-rofi-plugindir=DIR])
   ])]
 )
-AC_SUBST([rofi_PLUGIN_INSTALL_DIR])
+AC_SUBST([ROFI_PLUGIN_INSTALL_DIR])
 
 AC_ARG_ENABLE([development],
   [AS_HELP_STRING([--enable-development],
