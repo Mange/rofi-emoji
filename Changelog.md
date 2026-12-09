@@ -1,5 +1,12 @@
 # Development Version
 
+## Breaking changes
+
+- Group and subgroup searches have changed behaviors.
+  - You can now repeat and use multiple group and subgroup words (e.g.
+    `@foo bar @baz`). Search requires all of them to match.
+  - Repeated prefix characters (`####foo`) are ignored.
+
 ## Added
 
 - Nix Flake support.

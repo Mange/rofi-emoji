@@ -52,9 +52,10 @@ searches:
   ![](screenshots/subgroup_search_1.png)
   ![](screenshots/subgroup_search_2.png)
 
-You can only use one instance inside of each prefix. The latest one wins:
+You can use multiple prefixes in a single search, for example:
 
-- `@foo bar @baz` - Searches for `bar` on all emojis in a group including `baz`.
+- `#symbol #person` - Searches for emojis where subgroup has both `symbol` and
+  `person` in it.
 
 If you want to know which group and subgroup a particular emoji has, you can
 open the menu on it. See **Menu** below.

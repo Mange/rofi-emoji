@@ -45,9 +45,6 @@ TESTS = $(check_PROGRAMS)
 
 # Note: tests/check_<x>'s sources default to tests/check_<x>.c; only list extras.
 
-# Includes utils.c using #include, so don't link it.
-tests_check_utils_SOURCES = tests/check_utils.c
-
 # Needs rofi_stubs.c
 tests_check_search_SOURCES = tests/check_search.c tests/rofi_stubs.c
 

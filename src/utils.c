@@ -122,112 +122,64 @@ void capitalize(char *text) {
   text[0] = g_ascii_toupper(text[0]);
 }
 
-static void append(char **dest, const char *addition) {
-  if (*dest == NULL) {
-    *dest = g_strdup(addition);
+static void append_word(GString *builder, const char prefix,
+                        const char *prefixed_word) {
+  g_assert(builder != NULL && prefixed_word != NULL);
+
+  const char *stripped = prefixed_word;
+  while (stripped[0] == prefix) {
+    stripped++;
+  }
+
+  unsigned long len = strlen(stripped);
+
+  // Input word was just the prefix character (possibly repeated).
+  if (len == 0) {
     return;
   }
 
-  char *new = g_strconcat(*dest, addition, NULL);
-
-  g_free(*dest);
-  *dest = new;
-}
-
-static void appendn(char **dest, const char *addition, int n) {
-  if (*dest == NULL) {
-    *dest = g_strndup(addition, n);
-    return;
+  // Add a space if this is not the first word.
+  if (builder->len > 0) {
+    g_string_append_c(builder, ' ');
   }
 
-  g_autofree char *substr = g_strndup(addition, n);
-  char *new = g_strconcat(*dest, substr, NULL);
-
-  g_free(*dest);
-  *dest = new;
-}
-
-static void replace(char **dest, const char *replacement) {
-  g_clear_pointer(dest, g_free);
-
-  if (replacement != NULL) {
-    *dest = g_strdup(replacement);
-  }
-}
-
-static void replacen(char **dest, const char *replacement, int n) {
-  g_clear_pointer(dest, g_free);
-
-  if (replacement != NULL) {
-    *dest = g_strndup(replacement, n);
-  }
+  // Append len to avoid the extra NUL character.
+  g_string_append_len(builder, stripped, len);
 }
 
 void tokenize_search(const char *input, char **query, char **group_query,
                      char **subgroup_query) {
-  *query = NULL;
-  *group_query = NULL;
-  *subgroup_query = NULL;
+  g_autoptr(GString) query_builder = g_string_new("");
+  g_autoptr(GString) group_builder = g_string_new("");
+  g_autoptr(GString) subgroup_builder = g_string_new("");
 
-  const char *current = input;
-
-  while (*current != '\0') {
-    const char *index = strchr(current, ' ');
-
-    if (index == NULL) {
-      // No more spaces, so rest of input is a single word.
-      switch (current[0]) {
-      case '@':
-        if (strlen(current) > 1) {
-          replace(group_query, current + 1);
-        } else {
-          replace(group_query, NULL);
-        }
-        break;
-      case '#':
-        if (strlen(current) > 1) {
-          replace(subgroup_query, current + 1);
-        } else {
-          replace(subgroup_query, NULL);
-        }
-        break;
-      default:
-        append(query, current);
-      }
-      break;
-    }
-
-    int length = (index - current);
-
-    switch (current[0]) {
+  g_auto(GStrv) words = g_strsplit_set(input, " \t\n", -1);
+  for (guint i = 0; words[i] != NULL; i++) {
+    char *word = words[i];
+    switch (word[0]) {
     case '@':
-      if (length > 1) {
-        replacen(group_query, current + 1, length - 1);
-      } else {
-        replace(group_query, NULL);
-      }
+      append_word(group_builder, '@', word);
       break;
     case '#':
-      if (length > 1) {
-        replacen(subgroup_query, current + 1, length - 1);
-      } else {
-        replace(subgroup_query, NULL);
-      }
+      append_word(subgroup_builder, '#', word);
       break;
     default:
-      // Add one extra length for the space
-      appendn(query, current, length + 1);
+      append_word(query_builder, ' ', word);
     }
-
-    // Skip ahead to after the space
-    current = index + 1;
   }
 
-  // Query must always be something
-  if (*query == NULL) {
-    *query = g_strdup("");
+  *query = g_string_free(g_steal_pointer(&query_builder), FALSE);
+
+  if (group_builder->len > 0) {
+    *group_query = g_string_free(g_steal_pointer(&group_builder), FALSE);
   } else {
-    g_strstrip(*query);
+    *group_query = NULL;
+  }
+
+  if (subgroup_builder->len > 0) {
+    *subgroup_query = g_string_free(g_steal_pointer(&subgroup_builder), FALSE);
+  } else {
+    *subgroup_query = NULL;
   }
 }
 

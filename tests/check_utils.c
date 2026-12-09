@@ -4,9 +4,6 @@
 
 #include "../src/utils.h"
 
-// To be able to test some of the static functions too.
-#include "../src/utils.c"
-
 START_TEST(test_capitalize) {
   g_autofree char *str = g_strdup("hello world");
   g_autofree char *upper = g_strdup("HELLO WORLD");
@@ -19,80 +16,6 @@ START_TEST(test_capitalize) {
 }
 END_TEST
 
-START_TEST(test_append) {
-  g_autofree char *dest1 = g_strdup("hello world");
-  g_autofree char *dest2 = NULL;
-
-  append(&dest1, "!");
-  append(&dest2, "?");
-
-  ck_assert_str_eq(dest1, "hello world!");
-  ck_assert_ptr_nonnull(dest2);
-  ck_assert_str_eq(dest2, "?");
-}
-END_TEST
-
-START_TEST(test_appendn) {
-  g_autofree char *dest1 = g_strdup("hello world");
-  g_autofree char *dest2 = NULL;
-
-  appendn(&dest1, "! How are you?", 2);
-  appendn(&dest2, "? Are you there?", 1);
-
-  ck_assert_str_eq(dest1, "hello world! ");
-  ck_assert_ptr_nonnull(dest2);
-  ck_assert_str_eq(dest2, "?");
-
-  // Does not overflow.
-  appendn(&dest1, ":)", 99);
-  ck_assert_str_eq(dest1, "hello world! :)");
-}
-END_TEST
-
-START_TEST(test_replace) {
-  g_autofree char *dest1 = g_strdup("hello world");
-  g_autofree char *dest2 = NULL;
-
-  replace(&dest1, "goodbye");
-  replace(&dest2, "hi");
-
-  ck_assert_str_eq(dest1, "goodbye");
-  ck_assert_ptr_nonnull(dest2);
-  ck_assert_str_eq(dest2, "hi");
-
-  // Replacements are copies!
-  g_autofree char *tmp = g_strdup("new");
-  replace(&dest2, tmp);
-  tmp[0] = 'X';
-  ck_assert_str_eq(dest2, "new");
-
-  // Replacing with NULL frees the string.
-  replace(&dest1, NULL);
-  ck_assert_ptr_null(dest1);
-}
-
-START_TEST(test_replacen) {
-  g_autofree char *dest1 = g_strdup("hello world");
-  g_autofree char *dest2 = NULL;
-
-  replacen(&dest1, "goodbye", 4);
-  replacen(&dest2, "hi", 1);
-
-  ck_assert_str_eq(dest1, "good");
-  ck_assert_ptr_nonnull(dest2);
-  ck_assert_str_eq(dest2, "h");
-
-  // Replacements are copies!
-  g_autofree char *tmp = g_strdup("new");
-  replacen(&dest2, tmp, 2);
-  tmp[0] = 'X';
-  ck_assert_str_eq(dest2, "ne");
-
-  // Replacing with NULL frees the string.
-  replacen(&dest1, NULL, 0);
-  ck_assert_ptr_null(dest1);
-}
-
 START_TEST(test_tokenize_search_simple_query) {
   g_autofree char *query = NULL;
   g_autofree char *group_query = NULL;
@@ -101,13 +24,13 @@ START_TEST(test_tokenize_search_simple_query) {
   char *input = "hello  world  ";
   tokenize_search(input, &query, &group_query, &subgroup_query);
 
-  ck_assert_str_eq(query, "hello  world");
+  ck_assert_str_eq(query, "hello world");
   ck_assert_ptr_eq(group_query, NULL);
   ck_assert_ptr_eq(subgroup_query, NULL);
 
   // query is a copy of the input
   query[0] = 'b';
-  ck_assert_str_eq(query, "bello  world");
+  ck_assert_str_eq(query, "bello world");
   ck_assert_str_eq(input, "hello  world  ");
 }
 END_TEST
@@ -123,9 +46,6 @@ START_TEST(test_tokenize_search_empty_query) {
   ck_assert_str_eq(query, "");
   ck_assert_ptr_eq(group_query, NULL);
   ck_assert_ptr_eq(subgroup_query, NULL);
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -140,9 +60,6 @@ START_TEST(test_tokenize_search_group_query) {
   ck_assert_str_eq(query, "hello world");
   ck_assert_str_eq(group_query, "group");
   ck_assert_ptr_eq(subgroup_query, NULL);
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -157,9 +74,6 @@ START_TEST(test_tokenize_search_subgroup_query) {
   ck_assert_str_eq(query, "hello world");
   ck_assert_ptr_eq(group_query, NULL);
   ck_assert_str_eq(subgroup_query, "sub");
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -174,9 +88,6 @@ START_TEST(test_tokenize_search_complex_query) {
   ck_assert_str_eq(query, "unicorn");
   ck_assert_str_eq(group_query, "group");
   ck_assert_str_eq(subgroup_query, "animal");
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -191,9 +102,6 @@ START_TEST(test_tokenize_search_empty_filters) {
   ck_assert_str_eq(query, "");
   ck_assert_ptr_eq(group_query, NULL);
   ck_assert_ptr_eq(subgroup_query, NULL);
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -208,9 +116,6 @@ START_TEST(test_tokenize_search_only_group) {
   ck_assert_str_eq(query, "");
   ck_assert_str_eq(group_query, "hello");
   ck_assert_ptr_eq(subgroup_query, NULL);
-
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
 }
 END_TEST
 
@@ -223,11 +128,33 @@ START_TEST(test_tokenize_search_repeated_filters) {
   tokenize_search(input, &query, &group_query, &subgroup_query);
 
   ck_assert_str_eq(query, "1 2 3");
-  ck_assert_str_eq(group_query, "b");
-  ck_assert_str_eq(subgroup_query, "y");
+  ck_assert_str_eq(group_query, "a b");
+  ck_assert_str_eq(subgroup_query, "x y");
+}
+END_TEST
 
-  // query is a copy of the input
-  ck_assert_ptr_ne(query, input);
+START_TEST(test_tokenize_search_strange_inputs) {
+  g_autofree char *query = NULL;
+  g_autofree char *group_query = NULL;
+  g_autofree char *subgroup_query = NULL;
+
+  char *input = "@ @ # #### hello\t#@ world   ";
+  tokenize_search(input, &query, &group_query, &subgroup_query);
+
+  ck_assert_str_eq(query, "hello world");
+  ck_assert_ptr_eq(group_query, NULL);
+  ck_assert_str_eq(subgroup_query, "@");
+
+  g_clear_pointer(&query, g_free);
+  g_clear_pointer(&group_query, g_free);
+  g_clear_pointer(&subgroup_query, g_free);
+
+  input = "@";
+  tokenize_search(input, &query, &group_query, &subgroup_query);
+
+  ck_assert_str_eq(query, "");
+  ck_assert_ptr_eq(group_query, NULL);
+  ck_assert_ptr_eq(subgroup_query, NULL);
 }
 END_TEST
 
@@ -384,10 +311,6 @@ static Suite *utils_suite(void) {
 
   tc_strings = tcase_create("Strings");
   tcase_add_test(tc_strings, test_capitalize);
-  tcase_add_test(tc_strings, test_append);
-  tcase_add_test(tc_strings, test_appendn);
-  tcase_add_test(tc_strings, test_replace);
-  tcase_add_test(tc_strings, test_replacen);
 
   tc_tokenize = tcase_create("Tokenize");
   tcase_add_test(tc_tokenize, test_tokenize_search_simple_query);
@@ -398,6 +321,7 @@ static Suite *utils_suite(void) {
   tcase_add_test(tc_tokenize, test_tokenize_search_empty_filters);
   tcase_add_test(tc_tokenize, test_tokenize_search_only_group);
   tcase_add_test(tc_tokenize, test_tokenize_search_repeated_filters);
+  tcase_add_test(tc_tokenize, test_tokenize_search_strange_inputs);
 
   tc_codepoint = tcase_create("Codepoint");
   tcase_add_test(tc_codepoint, test_codepoint);
