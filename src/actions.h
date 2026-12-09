@@ -7,6 +7,8 @@
 #include "plugin.h"
 #include "private_data.h"
 
+Action parse_action(const char *name);
+
 ModeMode perform_action(EmojiModePrivateData *pd, const Action action,
                         unsigned int line);
 

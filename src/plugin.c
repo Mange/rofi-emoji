@@ -87,20 +87,7 @@ static int emoji_mode_init(Mode *sw) {
 
   char *mode;
   if (find_arg_str("-emoji-mode", &mode)) {
-    if (strcmp(mode, "insert") == 0) {
-      pd->search_default_action = INSERT_EMOJI;
-    } else if (strcmp(mode, "copy") == 0) {
-      pd->search_default_action = COPY_EMOJI;
-    } else if (strcmp(mode, "insert_no_copy") == 0) {
-      pd->search_default_action = INSERT_NO_COPY_EMOJI;
-    } else if (strcmp(mode, "menu") == 0) {
-      pd->search_default_action = OPEN_MENU;
-    } else if (strcmp(mode, "stdout") == 0) {
-      pd->search_default_action = OUTPUT_EMOJI;
-    } else {
-      g_critical("Invalid emoji-mode: %s. Falling back to insert.", mode);
-      pd->search_default_action = INSERT_EMOJI;
-    }
+    pd->search_default_action = parse_action(mode);
   }
 
   get_emoji(pd);

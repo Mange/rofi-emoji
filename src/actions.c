@@ -1,12 +1,35 @@
 #include <glib.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "actions.h"
 #include "menu.h"
+#include "private_data.h"
 #include "utils.h"
 
 // Not exported by Rofi
 void rofi_view_hide(void);
+
+static const struct {
+  const char *name;
+  Action action;
+} action_map[] = {
+    {"copy", COPY_EMOJI},
+    {"insert", INSERT_EMOJI},
+    {"insert_no_copy", INSERT_NO_COPY_EMOJI},
+    {"menu", OPEN_MENU},
+    {"stdout", OUTPUT_EMOJI},
+};
+
+Action parse_action(const char *name) {
+  for (gsize i = 0; i < G_N_ELEMENTS(action_map); ++i) {
+    if (strcmp(name, action_map[i].name) == 0) {
+      return action_map[i].action;
+    }
+  }
+  g_warning("Invalid emoji-mode: %s. Falling back to insert.\n", name);
+  return INSERT_EMOJI;
+}
 
 static Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   if (pd->selected_emoji != NULL) {
