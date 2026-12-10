@@ -2,6 +2,7 @@
 
 #include "formatter.h"
 #include "menu.h"
+#include "private_data.h"
 #include "utils.h"
 
 typedef enum {

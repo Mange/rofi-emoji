@@ -4,6 +4,7 @@
 
 #include "../src/emoji.h"
 #include "../src/plugin.h"
+#include "../src/private_data.h"
 #include "../src/search.h"
 #include "../src/utils.h"
 

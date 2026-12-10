@@ -1,7 +1,6 @@
 #ifndef MENU_H
 #define MENU_H
 
-#include "actions.h"
 #include "plugin.h"
 #include "private_data.h"
 

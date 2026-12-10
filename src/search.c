@@ -1,7 +1,7 @@
 #include <rofi/helper.h>
 
-#include "actions.h"
 #include "formatter.h"
+#include "private_data.h"
 #include "search.h"
 #include "utils.h"
 
