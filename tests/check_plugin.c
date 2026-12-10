@@ -30,8 +30,7 @@ static Mode *get_mode(void) {
   Mode *mode = get_mode();                                                     \
   ck_assert_ptr_nonnull(mode);                                                 \
   mode->_init(mode);                                                           \
-  EmojiModePrivateData *pd =                                                   \
-      (EmojiModePrivateData *)mode_get_private_data(mode);                     \
+  EmojiModePrivateData *pd = mode_get_private_data(mode);                      \
   ck_assert_ptr_nonnull(pd);
 
 #define TEARDOWN_PLUGIN() mode->_destroy(mode);

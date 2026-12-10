@@ -106,8 +106,7 @@ static gboolean emoji_mode_init(Mode *sw) {
  * @returns an unsigned in with the number of entries.
  */
 static unsigned int emoji_mode_get_num_entries(const Mode *sw) {
-  const EmojiModePrivateData *pd =
-      (const EmojiModePrivateData *)mode_get_private_data(sw);
+  const EmojiModePrivateData *pd = mode_get_private_data(sw);
 
   if (in_menu(pd)) {
     return emoji_menu_get_num_entries(pd);
@@ -129,7 +128,7 @@ static unsigned int emoji_mode_get_num_entries(const Mode *sw) {
 static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
                                   unsigned int selected_line) {
   UNUSED(input);
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
   Event event = EMOJI_EVENT_EXIT;
 
   if (mretv & MENU_NEXT) {
@@ -172,7 +171,7 @@ static ModeMode emoji_mode_result(Mode *sw, int mretv, char **input,
  *
  */
 static void emoji_mode_destroy(Mode *sw) {
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
   if (pd == NULL) {
     return;
   }
@@ -189,7 +188,7 @@ static void emoji_mode_destroy(Mode *sw) {
  * free).
  */
 static char *emoji_get_message(const Mode *sw) {
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
 
   if (pd->message != NULL) {
     return g_strdup(pd->message);
@@ -219,7 +218,7 @@ static char *emoji_get_display_value(const Mode *sw, unsigned int selected_line,
                                      G_GNUC_UNUSED int *state,
                                      G_GNUC_UNUSED GList **attr_list,
                                      int get_entry) {
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
 
   *state |= STATE_MARKUP;
 
@@ -246,7 +245,7 @@ static char *emoji_get_display_value(const Mode *sw, unsigned int selected_line,
  */
 static int emoji_token_match(const Mode *sw, rofi_int_matcher **tokens,
                              unsigned int index) {
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
 
   if (in_menu(pd)) {
     return emoji_menu_token_match(pd, tokens, index);
@@ -256,7 +255,7 @@ static int emoji_token_match(const Mode *sw, rofi_int_matcher **tokens,
 }
 
 static char *emoji_preprocess_input(Mode *sw, const char *input) {
-  EmojiModePrivateData *pd = (EmojiModePrivateData *)mode_get_private_data(sw);
+  EmojiModePrivateData *pd = mode_get_private_data(sw);
   if (in_menu(pd)) {
     return emoji_menu_preprocess_input(pd, input);
   } else {
