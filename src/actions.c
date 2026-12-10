@@ -31,6 +31,38 @@ Action parse_action(const char *name) {
   return EMOJI_ACTION_INSERT_EMOJI;
 }
 
+/**
+ * Show a GError message to the user by setting the `pd->message` field, which
+ * will be rendered by Rofi.
+ *
+ * If passed `NULL`, the message is cleared.
+ *
+ * `error` is owned by the caller. Data is duplicated.
+ */
+static void update_user_error(EmojiModePrivateData *pd, const GError *error) {
+  g_clear_pointer(&pd->message, g_free);
+  if (error) {
+    pd->message = g_strdup(error->message);
+  }
+}
+
+/**
+ * Helper wrapper for standard actions, where a successful action should
+ * MODE_EXIT and a failure should be shown using RELOAD_DIALOG.
+ *
+ * `error` is owned by the caller. Data is duplicated.
+ */
+static ModeMode handle_action_result(EmojiModePrivateData *pd, gboolean result,
+                                     const GError *error) {
+  update_user_error(pd, error);
+
+  if (result && error == NULL) {
+    return MODE_EXIT;
+  } else {
+    return RELOAD_DIALOG; // Show message to user.
+  }
+}
+
 static Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   if (pd->selected_emoji != NULL) {
     return pd->selected_emoji;
@@ -43,28 +75,21 @@ static Emoji *get_selected_emoji(EmojiModePrivateData *pd, unsigned int line) {
   return g_ptr_array_index(pd->emojis, line);
 }
 
-static ModeMode text_adapter_action(const char *action,
-                                    EmojiModePrivateData *pd,
-                                    const char *text) {
+static gboolean text_adapter_action(const char *action, const char *text,
+                                    GError **error) {
   g_autofree char *adapter = NULL;
-  g_autoptr(GError) error = NULL;
 
-  // Clear old message first to allow new actions to set it.
-  g_clear_pointer(&pd->message, g_free);
-
-  if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter, &error)) {
-    g_prefix_error(&error, "Failed to find clipboard adapter: ");
-    pd->message = g_strdup(error->message);
-    return RELOAD_DIALOG;
+  if (!find_clipboard_adapter("clipboard-adapter.sh", &adapter, error)) {
+    g_prefix_error(error, "Failed to find clipboard adapter: ");
+    return FALSE;
   }
 
-  if (!run_clipboard_adapter(adapter, action, text, &error)) {
-    g_prefix_error(&error, "Failed to run clipboard adapter: ");
-    pd->message = g_strdup(error->message);
-    return RELOAD_DIALOG; // Show message to user.
+  if (!run_clipboard_adapter(adapter, action, text, error)) {
+    g_prefix_error(error, "Failed to run clipboard adapter: ");
+    return FALSE; // Show message to user.
   }
 
-  return MODE_EXIT;
+  return TRUE;
 }
 
 static ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
@@ -73,7 +98,9 @@ static ModeMode copy_emoji(EmojiModePrivateData *pd, unsigned int line) {
     return MODE_EXIT;
   }
 
-  return text_adapter_action("copy", pd, emoji->bytes);
+  g_autoptr(GError) error = NULL;
+  return handle_action_result(
+      pd, text_adapter_action("copy", emoji->bytes, &error), error);
 }
 
 static ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line,
@@ -83,19 +110,18 @@ static ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line,
     return MODE_EXIT;
   }
 
-  g_clear_pointer(&pd->message, g_free);
-
   // Must hide window and give back focus to whatever app should receive the
   // insert action.
   rofi_view_hide();
 
+  g_autoptr(GError) error = NULL;
   const char *action = copy ? "insert" : "insert_no_copy";
-  text_adapter_action(action, pd, emoji->bytes);
+  text_adapter_action(action, emoji->bytes, &error);
 
-  // If text_adapter_action failed, the message is set but the view is already
-  // hidden. Print to stderr in that case.
-  if (pd->message != NULL) {
-    g_warning("%s\n", pd->message);
+  // Since Rofi window is hidden, an error message cannot be displayed normally.
+  // Log it instead.
+  if (error) {
+    g_warning("%s\n", error->message);
   }
 
   // View is hidden and we cannot get it back again. We must exit at this point.
@@ -124,10 +150,10 @@ static ModeMode copy_codepoint(EmojiModePrivateData *pd, unsigned int line) {
     return MODE_EXIT;
   }
 
+  g_autoptr(GError) error = NULL;
   g_autofree char *cp = codepoint(emoji->bytes);
-  ModeMode result = text_adapter_action("copy", pd, cp);
-
-  return result;
+  return handle_action_result(pd, text_adapter_action("copy", cp, &error),
+                              error);
 }
 
 static ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {
@@ -136,7 +162,9 @@ static ModeMode copy_name(EmojiModePrivateData *pd, unsigned int line) {
     return MODE_EXIT;
   }
 
-  return text_adapter_action("copy", pd, emoji->name);
+  g_autoptr(GError) error = NULL;
+  return handle_action_result(
+      pd, text_adapter_action("copy", emoji->name, &error), error);
 }
 
 static ModeMode open_menu(EmojiModePrivateData *pd, unsigned int line) {
