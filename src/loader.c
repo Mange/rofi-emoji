@@ -56,13 +56,16 @@ gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
     return FALSE;
   }
 
+  size_t line_number = 0;
   ssize_t nread = -1;
   while ((nread = getline(&line, &line_capacity, file)) != -1) {
-    Emoji *emoji = parse_emoji_from_line(line);
-    if (emoji == NULL) {
+    line_number++;
+    g_autoptr(Emoji) emoji = NULL;
+    if (!parse_emoji_from_line(line, &emoji, error)) {
+      g_prefix_error(error, "Failed to parse emoji line %ld: ", line_number);
       break;
     }
-    g_ptr_array_add(list, emoji);
+    g_ptr_array_add(list, g_steal_pointer(&emoji));
   }
   fclose(file);
 
@@ -78,7 +81,8 @@ static void strip_and_capitalize(char *str) {
 }
 
 static gboolean scan_line(const char *line, char **bytes, char **name,
-                          char **group, char **subgroup, char **keywords) {
+                          char **group, char **subgroup, char **keywords,
+                          GError **error) {
   // If something failed, then all outputs should be null.
   *bytes = NULL;
   *group = NULL;
@@ -98,24 +102,28 @@ static gboolean scan_line(const char *line, char **bytes, char **name,
 
   cursor = scan_until('\t', cursor, &bytes_str);
   if (bytes_str == NULL) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing bytes field");
     return FALSE;
   }
   g_strstrip(bytes_str);
 
   cursor = scan_until('\t', cursor, &group_str);
   if (group_str == NULL) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing group field");
     return FALSE;
   }
   strip_and_capitalize(group_str);
 
   cursor = scan_until('\t', cursor, &subgroup_str);
   if (subgroup_str == NULL) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing subgroup field");
     return FALSE;
   }
   strip_and_capitalize(subgroup_str);
 
   cursor = scan_until('\t', cursor, &name_str);
   if (name_str == NULL) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing name field");
     return FALSE;
   }
   strip_and_capitalize(name_str);
@@ -128,6 +136,7 @@ static gboolean scan_line(const char *line, char **bytes, char **name,
   *subgroup = g_steal_pointer(&subgroup_str);
   *name = g_steal_pointer(&name_str);
   *keywords = g_steal_pointer(&keywords_str);
+
   return TRUE;
 }
 
@@ -151,20 +160,23 @@ static char **build_keyword_list(const char *keywords_str, const char *name) {
   return g_strv_builder_end(builder);
 }
 
-Emoji *parse_emoji_from_line(const char *line) {
+gboolean parse_emoji_from_line(const char *line, Emoji **emoji,
+                               GError **error) {
   g_autofree char *bytes = NULL;
   g_autofree char *group = NULL;
   g_autofree char *subgroup = NULL;
   g_autofree char *name = NULL;
   g_autofree char *keywords_str = NULL;
 
-  if (!scan_line(line, &bytes, &name, &group, &subgroup, &keywords_str)) {
-    return NULL;
+  if (!scan_line(line, &bytes, &name, &group, &subgroup, &keywords_str,
+                 error)) {
+    return FALSE;
   }
 
   char **keywords = build_keyword_list(keywords_str, name);
-  Emoji *emoji = emoji_new_owned(
-      g_steal_pointer(&bytes), g_steal_pointer(&name), g_steal_pointer(&group),
-      g_steal_pointer(&subgroup), keywords);
-  return emoji;
+  *emoji = emoji_new_owned(g_steal_pointer(&bytes), g_steal_pointer(&name),
+                           g_steal_pointer(&group), g_steal_pointer(&subgroup),
+                           keywords);
+
+  return TRUE;
 }

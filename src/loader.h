@@ -10,7 +10,7 @@ GQuark emoji_loader_error_quark(void);
 
 gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
                                GError **error);
-Emoji *parse_emoji_from_line(const char *line);
+gboolean parse_emoji_from_line(const char *line, Emoji **emoji, GError **error);
 
 const char *scan_until(const char until, const char *input, char **result);
 
