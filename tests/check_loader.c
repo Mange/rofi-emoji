@@ -50,6 +50,22 @@ START_TEST(test_emoji_parse_line) {
 }
 END_TEST
 
+START_TEST(test_emoji_parse_line_no_newline) {
+  const char *line = "😀	 Smileys & Emotion 	face-smiling     "
+                     "	grinning face 	face    | grin";
+  g_autoptr(Emoji) emoji = parse_emoji_from_line(line);
+
+  ck_assert_str_eq(emoji->bytes, "😀");
+  ck_assert_str_eq(emoji->group, "Smileys & Emotion");
+  ck_assert_str_eq(emoji->subgroup, "Face-smiling");
+  ck_assert_str_eq(emoji->name, "Grinning face");
+  ck_assert_int_eq(g_strv_length(emoji->keywords), 2);
+  ck_assert_str_eq(emoji->keywords[0], "Face");
+  ck_assert_str_eq(emoji->keywords[1], "Grin");
+  ck_assert_ptr_eq(emoji->keywords[2], NULL);
+}
+END_TEST
+
 START_TEST(test_emoji_parse_skip_redundant_keywords) {
   const char *line =
       "😀	X	X	grinning face 	face|grinning face  |grin  \n";
@@ -61,6 +77,20 @@ START_TEST(test_emoji_parse_skip_redundant_keywords) {
   ck_assert_str_eq(emoji->keywords[0], "Face");
   ck_assert_str_eq(emoji->keywords[1], "Grin");
   ck_assert_ptr_eq(emoji->keywords[2], NULL);
+}
+END_TEST
+
+START_TEST(test_emoji_parse_line_no_keywords) {
+  const char *line = "😀	 Smileys & Emotion 	face-smiling     "
+                     "	grinning face 	";
+  g_autoptr(Emoji) emoji = parse_emoji_from_line(line);
+
+  ck_assert_str_eq(emoji->bytes, "😀");
+  ck_assert_str_eq(emoji->group, "Smileys & Emotion");
+  ck_assert_str_eq(emoji->subgroup, "Face-smiling");
+  ck_assert_str_eq(emoji->name, "Grinning face");
+  ck_assert_int_eq(g_strv_length(emoji->keywords), 0);
+  ck_assert_ptr_eq(emoji->keywords[0], NULL);
 }
 END_TEST
 
@@ -88,7 +118,9 @@ static Suite *loader_suite(void) {
 
   tc_parse = tcase_create("Parse");
   tcase_add_test(tc_scan, test_emoji_parse_line);
+  tcase_add_test(tc_scan, test_emoji_parse_line_no_newline);
   tcase_add_test(tc_scan, test_emoji_parse_skip_redundant_keywords);
+  tcase_add_test(tc_scan, test_emoji_parse_line_no_keywords);
 
   tc_load = tcase_create("Load");
   tcase_add_test(tc_load, test_load_from_file);

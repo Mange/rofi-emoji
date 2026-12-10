@@ -111,10 +111,7 @@ static gboolean scan_line(const char *line, char **bytes, char **name,
   }
   strip_and_capitalize(name_str);
 
-  cursor = scan_until('\n', cursor, &keywords_str);
-  if (keywords_str == NULL) {
-    return FALSE;
-  }
+  keywords_str = g_strdup(cursor);
   g_strstrip(keywords_str);
 
   *bytes = g_steal_pointer(&bytes_str);

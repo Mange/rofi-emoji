@@ -24,6 +24,7 @@
 - Some smaller memory handling bugs.
 - Some smaller memory leaks.
 - Some resource handling issues during some error cases.
+- Parse emoji file without a trailing newline.
 
 # Version 4.1.0 (2025-04-04)
 
