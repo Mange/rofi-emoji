@@ -1,6 +1,5 @@
+#include <gio/gio.h>
 #include <glib.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "loader.h"
@@ -12,43 +11,42 @@ static void array_emoji_free_item(gpointer item) { emoji_free(item); }
 
 gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
                                GError **error) {
-  FILE *file = fopen(path, "r");
-  if (!file) {
-    g_autofree char *display_name = g_filename_display_name(path);
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "Failed to open file %s: %s",
-                display_name, g_strerror(errno));
+  g_autoptr(GPtrArray) list = g_ptr_array_new_full(8192, array_emoji_free_item);
+  g_autoptr(GFile) file = g_file_new_for_path(path);
+
+  g_autoptr(GFileInputStream) stream = g_file_read(file, NULL, error);
+  if (!stream) {
     return FALSE;
   }
 
-  // Start with a reasonable buffer sizes.
-  GPtrArray *list = g_ptr_array_new_full(8192, array_emoji_free_item);
-  size_t line_capacity = 512;
-  // note: not autofree because using malloc (getline expects a malloced buffer
-  // it can resize)
-  char *line = malloc(line_capacity);
-
-  if (line == NULL) {
-    fclose(file);
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "Failed to allocate memory");
-    return FALSE;
-  }
+  g_autoptr(GDataInputStream) data =
+      g_data_input_stream_new(G_INPUT_STREAM(stream));
+  g_data_input_stream_set_newline_type(data, G_DATA_STREAM_NEWLINE_TYPE_ANY);
 
   size_t line_number = 0;
-  ssize_t nread = -1;
-  while ((nread = getline(&line, &line_capacity, file)) != -1) {
+  g_autofree char *line = NULL;
+  g_autoptr(GError) local_error = NULL;
+
+  while ((line = g_data_input_stream_read_line_utf8(data, NULL, NULL,
+                                                    &local_error))) {
     line_number++;
     g_autoptr(Emoji) emoji = NULL;
     if (!parse_emoji_from_line(line, &emoji, error)) {
-      g_prefix_error(error, "Failed to parse emoji line %ld: ", line_number);
-      break;
+      g_prefix_error(error, "Failed to parse line %zu: ", line_number);
+      return FALSE;
     }
     g_ptr_array_add(list, g_steal_pointer(&emoji));
+    g_clear_pointer(&line, g_free);
   }
-  fclose(file);
 
-  free(line);
+  // Loop exits on error *OR* on EOF. Determine which.
+  if (local_error != NULL) {
+    g_propagate_prefixed_error(error, g_steal_pointer(&local_error),
+                               "Failed to read line %zu: ", line_number);
+    return FALSE;
+  }
 
-  *emojis = list;
+  *emojis = g_steal_pointer(&list);
   return TRUE;
 }
 
@@ -70,8 +68,8 @@ static char **build_keyword_list(const char *keywords_str, const char *name) {
   for (size_t i = 0; keywords[i] != NULL; i++) {
     char *keyword = keywords[i];
     strip_and_capitalize(keyword);
-    g_autofree char *keyword_casefold = g_utf8_casefold(keyword, -1);
 
+    g_autofree char *keyword_casefold = g_utf8_casefold(keyword, -1);
     if (strcmp(name_casefold, keyword_casefold) != 0) {
       g_strv_builder_add(builder, keyword);
     }

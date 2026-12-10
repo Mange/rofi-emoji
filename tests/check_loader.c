@@ -136,6 +136,19 @@ START_TEST(test_load_from_file) {
 }
 END_TEST
 
+START_TEST(test_load_corrupted_file) {
+  // Contains random data (from /dev/urandom), so it is not valid UTF-8.
+  const char *path = TEST_DATA_DIR "/second/rofi-emoji/corrupted.dat";
+
+  g_autoptr(GPtrArray) list = NULL;
+  g_autoptr(GError) error = NULL;
+  ck_assert_int_eq(read_emojis_from_file(path, &list, &error), FALSE);
+
+  ck_assert_ptr_nonnull(error);
+  ck_assert_ptr_null(list);
+}
+END_TEST
+
 static Suite *loader_suite(void) {
   Suite *s;
   TCase *tc_parse;
@@ -152,6 +165,7 @@ static Suite *loader_suite(void) {
 
   tc_load = tcase_create("Load");
   tcase_add_test(tc_load, test_load_from_file);
+  tcase_add_test(tc_load, test_load_corrupted_file);
 
   suite_add_tcase(s, tc_parse);
   suite_add_tcase(s, tc_load);

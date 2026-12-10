@@ -25,6 +25,7 @@
 - Some smaller memory leaks.
 - Some resource handling issues during some error cases.
 - Parse emoji file without a trailing newline.
+- Fail on invalid UTF-8 in emoji file instead of trying to pass it along to Rofi.
 
 # Version 4.1.0 (2025-04-04)
 
