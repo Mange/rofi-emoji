@@ -4,19 +4,25 @@
 #include "menu.h"
 #include "utils.h"
 
-static const size_t NUM_MENU_ITEMS = 6;
 typedef enum {
-  EMOJI_MENU_PRIMARY = 0,
-  EMOJI_MENU_SECONDARY = 1,
-  EMOJI_MENU_INSERT_NO_COPY = 2,
-  EMOJI_MENU_NAME = 3,
-  EMOJI_MENU_CODEPOINT = 4,
-  EMOJI_MENU_BACK = 5,
+  EMOJI_MENU_PRIMARY,
+  EMOJI_MENU_SECONDARY,
+  EMOJI_MENU_INSERT_NO_COPY,
+  EMOJI_MENU_NAME,
+  EMOJI_MENU_CODEPOINT,
+  EMOJI_MENU_BACK,
+
+  NUM_MENU_ITEMS,
 } MenuItem;
 
 char *emoji_menu_get_display_value(const EmojiModePrivateData *pd,
                                    unsigned int line) {
-  switch (line) {
+  g_assert(line < NUM_MENU_ITEMS);
+  MenuItem item = (MenuItem)line;
+
+  g_return_val_if_fail(pd->selected_emoji != NULL, NULL);
+
+  switch (item) {
   case EMOJI_MENU_BACK:
     return g_strdup("⬅ Back to search");
   case EMOJI_MENU_PRIMARY:
@@ -37,9 +43,12 @@ char *emoji_menu_get_display_value(const EmojiModePrivateData *pd,
   case EMOJI_MENU_CODEPOINT:
     return format_emoji(pd->selected_emoji,
                         "Copy codepoint (<tt>{codepoint}</tt>)");
-  default:
-    return g_strdup("<invalid menu entry>");
+  case NUM_MENU_ITEMS:
+    break;
   }
+
+  g_assert_not_reached();
+  return NULL;
 }
 
 void emoji_menu_init(EmojiModePrivateData *pd) {
