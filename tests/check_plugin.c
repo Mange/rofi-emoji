@@ -7,10 +7,13 @@
 #include "../src/private_data.h"
 #include "rofi_stubs.h"
 
+static void mode_destroy_cb(Mode *mode) { mode->_destroy(mode); }
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(Mode, mode_destroy_cb)
+
 static Mode *get_mode(void) {
   GModule *self;
   gpointer ptr = NULL;
-  Mode *mode;
+  Mode *mode = NULL;
 
   ck_assert_msg(g_module_supported(),
                 "GModule is not supported on this platform");
@@ -27,13 +30,11 @@ static Mode *get_mode(void) {
 }
 
 #define SETUP_PLUGIN()                                                         \
-  Mode *mode = get_mode();                                                     \
+  g_autoptr(Mode) mode = get_mode();                                           \
   ck_assert_ptr_nonnull(mode);                                                 \
   mode->_init(mode);                                                           \
   EmojiModePrivateData *pd = mode_get_private_data(mode);                      \
   ck_assert_ptr_nonnull(pd);
-
-#define TEARDOWN_PLUGIN() mode->_destroy(mode);
 
 START_TEST(test_mode_init) {
   SETUP_PLUGIN();
@@ -61,8 +62,6 @@ START_TEST(test_mode_init) {
   ck_assert_ptr_nonnull(pd->search_matcher_strings);
   // …but menu should be empty since nothing is selected yet.
   ck_assert_ptr_null(pd->menu_matcher_strings);
-
-  TEARDOWN_PLUGIN();
 }
 END_TEST
 
@@ -73,8 +72,6 @@ START_TEST(test_mode_init_custom_format) {
   SETUP_PLUGIN();
 
   ck_assert_str_eq(pd->format, "{emoji} {name} {keywords}");
-
-  TEARDOWN_PLUGIN();
 }
 END_TEST
 
@@ -83,14 +80,12 @@ START_TEST(test_mode_init_custom_default_action) {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", "insert", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_INSERT_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 
   {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", "copy", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_COPY_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 
   {
@@ -98,21 +93,18 @@ START_TEST(test_mode_init_custom_default_action) {
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action,
                      EMOJI_ACTION_INSERT_NO_COPY_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 
   {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", "menu", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_OPEN_MENU);
-    TEARDOWN_PLUGIN();
   }
 
   {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", "stdout", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_OUTPUT_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 
   // Invalid inputs fall back to INSERT_EMOJI
@@ -120,7 +112,6 @@ START_TEST(test_mode_init_custom_default_action) {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_INSERT_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 
   // Invalid inputs fall back to INSERT_EMOJI
@@ -128,7 +119,6 @@ START_TEST(test_mode_init_custom_default_action) {
     _set_rofi_args((char *[]){"rofi", "-emoji-mode", "hugs and kisses", NULL});
     SETUP_PLUGIN();
     ck_assert_int_eq(pd->search_default_action, EMOJI_ACTION_INSERT_EMOJI);
-    TEARDOWN_PLUGIN();
   }
 }
 END_TEST
@@ -141,8 +131,6 @@ START_TEST(test_mode_init_custom_emoji_path) {
 
   ck_assert_ptr_nonnull(pd->emojis);
   ck_assert_int_eq(pd->emojis->len, 1);
-
-  TEARDOWN_PLUGIN();
 }
 END_TEST
 
