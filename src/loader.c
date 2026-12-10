@@ -8,29 +8,6 @@
 
 G_DEFINE_QUARK(emoji_loader_error_quark, emoji_loader_error)
 
-// Copies the text from the `input` string up until (but not including) the
-// next `until` character into a newly allocated buffer at `result`. You need
-// to free `result` when you are done with it.
-//
-// Returns the position in the input string after the `until` character.
-//
-// If `until` could not be found in `string`, it will not advance and `result`
-// will be set to `NULL`.
-const char *scan_until(const char until, const char *input, char **result) {
-  const char *index = strchr(input, until);
-
-  if (index == NULL) {
-    *result = NULL;
-    return input;
-  }
-
-  ptrdiff_t length = (index - input);
-  *result = g_strndup(input, length);
-
-  // Advance input to character after the `until` character.
-  return index + 1;
-}
-
 static void array_emoji_free_item(gpointer item) { emoji_free(item); }
 
 gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
@@ -75,69 +52,12 @@ gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
   return TRUE;
 }
 
-static void strip_and_capitalize(char *str) {
-  g_strstrip(str);
-  capitalize(str);
-}
-
-static gboolean scan_line(const char *line, char **bytes, char **name,
-                          char **group, char **subgroup, char **keywords,
-                          GError **error) {
-  // If something failed, then all outputs should be null.
-  *bytes = NULL;
-  *group = NULL;
-  *subgroup = NULL;
-  *name = NULL;
-  *keywords = NULL;
-
-  // Each line in the file has this format:
-  // [bytes]\t[group]\t[subgroup]\t[keywords_str]
-  const char *cursor = line;
-
-  g_autofree char *bytes_str = NULL;
-  g_autofree char *group_str = NULL;
-  g_autofree char *subgroup_str = NULL;
-  g_autofree char *name_str = NULL;
-  g_autofree char *keywords_str = NULL;
-
-  cursor = scan_until('\t', cursor, &bytes_str);
-  if (bytes_str == NULL) {
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing bytes field");
-    return FALSE;
-  }
-  g_strstrip(bytes_str);
-
-  cursor = scan_until('\t', cursor, &group_str);
-  if (group_str == NULL) {
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing group field");
-    return FALSE;
-  }
-  strip_and_capitalize(group_str);
-
-  cursor = scan_until('\t', cursor, &subgroup_str);
-  if (subgroup_str == NULL) {
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing subgroup field");
-    return FALSE;
-  }
-  strip_and_capitalize(subgroup_str);
-
-  cursor = scan_until('\t', cursor, &name_str);
-  if (name_str == NULL) {
-    g_set_error(error, EMOJI_LOADER_ERROR, 0, "missing name field");
-    return FALSE;
-  }
-  strip_and_capitalize(name_str);
-
-  keywords_str = g_strdup(cursor);
-  g_strstrip(keywords_str);
-
-  *bytes = g_steal_pointer(&bytes_str);
-  *group = g_steal_pointer(&group_str);
-  *subgroup = g_steal_pointer(&subgroup_str);
-  *name = g_steal_pointer(&name_str);
-  *keywords = g_steal_pointer(&keywords_str);
-
-  return TRUE;
+/**
+ * Modifies the input string in-place and returns the pointer again to allow
+ * chaining.
+ */
+static char *strip_and_capitalize(char *str) {
+  return capitalize(g_strstrip(str));
 }
 
 static char **build_keyword_list(const char *keywords_str, const char *name) {
@@ -162,21 +82,33 @@ static char **build_keyword_list(const char *keywords_str, const char *name) {
 
 gboolean parse_emoji_from_line(const char *line, Emoji **emoji,
                                GError **error) {
-  g_autofree char *bytes = NULL;
-  g_autofree char *group = NULL;
-  g_autofree char *subgroup = NULL;
-  g_autofree char *name = NULL;
-  g_autofree char *keywords_str = NULL;
+  g_auto(GStrv) fields = g_strsplit(line, "\t", -1);
 
-  if (!scan_line(line, &bytes, &name, &group, &subgroup, &keywords_str,
-                 error)) {
+  if (g_strv_length(fields) < 4) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0,
+                "Line has too few fields (expected at least 4)");
     return FALSE;
   }
 
-  char **keywords = build_keyword_list(keywords_str, name);
-  *emoji = emoji_new_owned(g_steal_pointer(&bytes), g_steal_pointer(&name),
-                           g_steal_pointer(&group), g_steal_pointer(&subgroup),
-                           keywords);
+  if (g_strv_length(fields) > 5) {
+    g_set_error(error, EMOJI_LOADER_ERROR, 0,
+                "Line has too many fields (expected at most 5)");
+    return FALSE;
+  }
+
+  // Steal the contents of the fields array.
+  char *bytes = g_strstrip(fields[0]);
+  char *group = strip_and_capitalize(fields[1]);
+  char *subgroup = strip_and_capitalize(fields[2]);
+  char *name = strip_and_capitalize(fields[3]);
+  g_autofree char *keywords_str = fields[4];
+  char **keywords =
+      keywords_str ? build_keyword_list(keywords_str, name) : NULL;
+
+  g_clear_pointer(&fields,
+                  g_free); // Don't free the contents; we stole them above.
+
+  *emoji = emoji_new_owned(bytes, name, group, subgroup, keywords);
 
   return TRUE;
 }

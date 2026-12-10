@@ -24,7 +24,17 @@ gboolean find_clipboard_adapter(const char *name, char **adapter,
                                 GError **error);
 gboolean run_clipboard_adapter(const char *adapter, const char *action,
                                const char *text, GError **error);
-void capitalize(char *text);
+/**
+ * Makes the first ASCII character in the string uppercase by modifying it
+ * in-place.
+ *
+ * Does nothing on NULL values or empty strings.
+ *
+ * Returns the input pointer to allow chaining.
+ *
+ * Caller retains ownership of `text`.
+ */
+char *capitalize(char *text);
 
 void tokenize_search(const char *input, char **query, char **group_query,
                      char **subgroup_query);

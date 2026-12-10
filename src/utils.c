@@ -83,18 +83,11 @@ gboolean run_clipboard_adapter(const char *adapter, const char *action,
   return TRUE;
 }
 
-/*
- * Makes the first ASCII character in the string uppercase by modifying it
- * in-place.
- *
- * Does nothing on NULL values or empty strings.
- */
-void capitalize(char *text) {
-  if (text == NULL || *text == '\0') {
-    return;
+char *capitalize(char *text) {
+  if (text && text[0] != '\0') {
+    text[0] = g_ascii_toupper(text[0]);
   }
-
-  text[0] = g_ascii_toupper(text[0]);
+  return text;
 }
 
 static void append_word(GString *builder, const char prefix,
