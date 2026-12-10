@@ -57,7 +57,11 @@ static void get_emoji(EmojiModePrivateData *pd) {
   }
 
   g_clear_pointer(&pd->emojis, g_ptr_array_unref);
-  pd->emojis = read_emojis_from_file(path);
+  if (!read_emojis_from_file(path, &pd->emojis, &error)) {
+    g_clear_pointer(&pd->message, g_free);
+    pd->message = g_strdup(error->message);
+    return;
+  }
 }
 
 /**

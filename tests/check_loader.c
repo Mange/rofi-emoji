@@ -96,8 +96,13 @@ END_TEST
 
 START_TEST(test_load_from_file) {
   const char *path = TEST_DATA_DIR "/second/rofi-emoji/one_emoji.txt";
-  g_autoptr(GPtrArray) list = read_emojis_from_file(path);
 
+  g_autoptr(GPtrArray) list = NULL;
+  g_autoptr(GError) error = NULL;
+  ck_assert_msg(read_emojis_from_file(path, &list, &error),
+                "read_emojis_from_file returned FALSE: %s", error->message);
+
+  ck_assert_ptr_null(error);
   ck_assert_ptr_nonnull(list);
   ck_assert_int_eq(list->len, 1);
 

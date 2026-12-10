@@ -6,6 +6,8 @@
 #include "loader.h"
 #include "utils.h"
 
+G_DEFINE_QUARK(emoji_loader_error_quark, emoji_loader_error)
+
 // Copies the text from the `input` string up until (but not including) the
 // next `until` character into a newly allocated buffer at `result`. You need
 // to free `result` when you are done with it.
@@ -31,10 +33,14 @@ const char *scan_until(const char until, const char *input, char **result) {
 
 static void array_emoji_free_item(gpointer item) { emoji_free(item); }
 
-GPtrArray *read_emojis_from_file(const char *path) {
+gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
+                               GError **error) {
   FILE *file = fopen(path, "r");
   if (!file) {
-    return NULL;
+    g_autofree char *display_name = g_filename_display_name(path);
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "Failed to open file %s: %s",
+                display_name, g_strerror(errno));
+    return FALSE;
   }
 
   // Start with a reasonable buffer sizes.
@@ -46,7 +52,8 @@ GPtrArray *read_emojis_from_file(const char *path) {
 
   if (line == NULL) {
     fclose(file);
-    return NULL;
+    g_set_error(error, EMOJI_LOADER_ERROR, 0, "Failed to allocate memory");
+    return FALSE;
   }
 
   ssize_t nread = -1;
@@ -60,7 +67,9 @@ GPtrArray *read_emojis_from_file(const char *path) {
   fclose(file);
 
   free(line);
-  return list;
+
+  *emojis = list;
+  return TRUE;
 }
 
 static void strip_and_capitalize(char *str) {

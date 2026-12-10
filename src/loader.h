@@ -5,7 +5,11 @@
 
 #include "emoji.h"
 
-GPtrArray *read_emojis_from_file(const char *path);
+#define EMOJI_LOADER_ERROR (emoji_loader_error_quark())
+GQuark emoji_loader_error_quark(void);
+
+gboolean read_emojis_from_file(const char *path, GPtrArray **emojis,
+                               GError **error);
 Emoji *parse_emoji_from_line(const char *line);
 
 const char *scan_until(const char until, const char *input, char **result);
