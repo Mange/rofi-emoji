@@ -215,9 +215,9 @@ static char *emoji_get_message(const Mode *sw) {
  * the state.
  */
 static char *emoji_get_display_value(const Mode *sw, unsigned int selected_line,
-                                     G_GNUC_UNUSED int *state,
-                                     G_GNUC_UNUSED GList **attr_list,
+                                     int *state, GList **attr_list,
                                      int get_entry) {
+  UNUSED(attr_list);
   EmojiModePrivateData *pd = mode_get_private_data(sw);
 
   *state |= STATE_MARKUP;
