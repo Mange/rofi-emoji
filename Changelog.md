@@ -9,6 +9,10 @@
 
 ## Added
 
+- Look for emoji and clipboard adapter in user's personal data dir too
+  (`${XDG_DATA_HOME:-$HOME/.local/share}/rofi-emoji`).
+  - This makes it even easier to override things as you don't need to modify
+    environment variables.
 - Nix Flake support.
 - More tests which exercises more of the plugin functions.
   - I run these tests with an address sanitizer to catch memory issues.

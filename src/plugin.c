@@ -43,7 +43,9 @@ static gboolean find_emoji_file(char **path, GError **error) {
     return TRUE;
   }
 
-  return find_data_file("all_emojis.txt", path, error);
+  g_auto(GStrv) data_dirs = find_data_dirs();
+  return find_data_file_in((const char *const *)data_dirs, "all_emojis.txt",
+                           path, error);
 }
 
 static void get_emoji(EmojiModePrivateData *pd) {

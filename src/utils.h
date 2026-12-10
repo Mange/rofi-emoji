@@ -16,9 +16,18 @@ GQuark emoji_find_error_quark(void);
 #define EMOJI_RUN_ERROR (emoji_run_error_quark())
 GQuark emoji_run_error_quark(void);
 
+/**
+ * Returns a GStrv of directories to search for data files.
+ *
+ * This is a combination of the user's data dir and the system data dirs.
+ *
+ * Returns: (transfer full): A NULL-terminated array of directories. Free with
+ * g_strfreev().
+ */
+GStrv find_data_dirs(void);
+
 gboolean find_data_file_in(const char *const *data_dirs, const char *basename,
                            char **path, GError **error);
-gboolean find_data_file(const char *basename, char **path, GError **error);
 
 gboolean find_clipboard_adapter(const char *name, char **adapter,
                                 GError **error);

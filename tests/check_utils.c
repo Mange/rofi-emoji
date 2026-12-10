@@ -175,6 +175,19 @@ START_TEST(test_codepoint) {
 }
 END_TEST
 
+START_TEST(test_find_data_dirs) {
+  // This should include the user's data dir, and the ones set up in `main`
+  // below (which is two).
+  g_auto(GStrv) dirs = find_data_dirs();
+  ck_assert_int_eq(g_strv_length(dirs), 3);
+
+  // The first directory is the user's data dir.
+  ck_assert_str_eq(dirs[0], g_get_user_data_dir());
+  ck_assert_str_eq(dirs[1], TEST_DATA_DIR "/first");
+  ck_assert_str_eq(dirs[2], TEST_DATA_DIR "/second");
+}
+END_TEST
+
 START_TEST(test_find_data_file_in) {
   const char *const data_dirs[] = {TEST_DATA_DIR "/first",
                                    TEST_DATA_DIR "/second", NULL};
@@ -337,6 +350,7 @@ static Suite *utils_suite(void) {
   tcase_add_test(tc_clipboard, test_run_clipboard_adapter);
 
   tc_paths = tcase_create("Paths");
+  tcase_add_test(tc_paths, test_find_data_dirs);
   tcase_add_test(tc_paths, test_find_data_file_in);
 
   suite_add_tcase(s, tc_strings);

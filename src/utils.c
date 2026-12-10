@@ -7,9 +7,14 @@
 G_DEFINE_QUARK(emoji_find_error_quark, emoji_find_error)
 G_DEFINE_QUARK(emoji_run_error_quark, emoji_run_error)
 
-gboolean find_data_file(const char *basename, char **path, GError **error) {
-  const char *const *data_dirs = g_get_system_data_dirs();
-  return find_data_file_in(data_dirs, basename, path, error);
+GStrv find_data_dirs(void) {
+  g_autoptr(GStrvBuilder) builder = g_strv_builder_new();
+  g_strv_builder_add(builder, g_get_user_data_dir());
+  // NOTE: Glib 2.70 got g_strv_builder_addv().
+  for (const char *const *dir = g_get_system_data_dirs(); *dir != NULL; dir++) {
+    g_strv_builder_add(builder, *dir);
+  }
+  return g_strv_builder_end(builder);
 }
 
 gboolean find_data_file_in(const char *const *data_dirs, const char *basename,
@@ -44,7 +49,9 @@ gboolean find_data_file_in(const char *const *data_dirs, const char *basename,
 
 gboolean find_clipboard_adapter(const char *name, char **adapter,
                                 GError **error) {
-  if (!find_data_file(name, adapter, error)) {
+  g_auto(GStrv) data_dirs = find_data_dirs();
+  if (!find_data_file_in((const char *const *)data_dirs, name, adapter,
+                         error)) {
     g_prefix_error(error, "Failed to find clipboard adapter:");
     g_clear_pointer(adapter, g_free);
     return FALSE;

@@ -293,14 +293,24 @@ make check VERBOSE=1
 When installing, the emoji database is installed in
 `$PREFIX/share/rofi-emoji/all_emojis.txt`.
 
-The plugin will search `$XDG_DATA_DIRS` for a directory where
-`rofi-emoji/all_emojis.txt` exists in if no `-emoji-file` option is set.
+The plugin will search `$XDG_DATA_HOME` (`~/.local/share`) and `$XDG_DATA_DIRS`
+for a directory where `rofi-emoji/all_emojis.txt` exists in if no `-emoji-file`
+option is set.
 
 If the plugin cannot find the file, make sure `$XDG_DATA_DIRS` is set
 correctly. If it is unset it should default to `/usr/local/share:/usr/share`,
 which works with the most common prefixes.
 
 ### Custom database
+
+If you want to customize the emoji database, you can copy the file to your own
+personal `$XDG_DATA_HOME` and modify it there.
+
+```bash
+cp /usr/local/share/rofi-emoji/all_emojis.txt \
+   ${XDG_DATA_HOME:-$HOME/.local/share}/rofi-emoji/all_emojis.txt
+$VISUAL !$
+```
 
 The emoji database is a plain-text file that lists one emoji per line. It has
 the following format:
@@ -318,6 +328,8 @@ KEYWORD_1          - Keyword of the emoji, for example "rofl".
 (" | " KEYWORD_n)… - Additional keywords are added with pipes and spaces between them.
 \n                 - Newline ends the current record.
 ```
+
+Including keywords is optional.
 
 **Example rows:**
 
