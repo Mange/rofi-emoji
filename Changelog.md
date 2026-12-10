@@ -9,7 +9,7 @@
 - Updated [`emoji-data`][emoji-data] to [version 2.8][emoji-data-2.8], adding
   more emojis (Emoji 17.0 + 18.0) and better keywords.
 
-# Version 4.1.0 (2005-04-04)
+# Version 4.1.0 (2025-04-04)
 
 ## Changed
 
