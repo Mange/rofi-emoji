@@ -7,17 +7,10 @@
 #include "utils.h"
 
 static char *new_format_entry(const char *text) {
-  if (text == NULL) {
+  if (text == NULL || text[0] == '\0') {
     return NULL;
   }
-
-  if (strlen(text) == 0) {
-    return NULL;
-  }
-
-  char *escaped = g_markup_escape_text(text, -1);
-
-  return escaped;
+  return g_markup_escape_text(text, -1);
 }
 
 char *format_emoji(const Emoji *emoji, const char *format) {
