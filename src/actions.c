@@ -83,11 +83,20 @@ static ModeMode insert_emoji(EmojiModePrivateData *pd, unsigned int line,
     return MODE_EXIT;
   }
 
+  g_clear_pointer(&pd->message, g_free);
+
   // Must hide window and give back focus to whatever app should receive the
   // insert action.
   rofi_view_hide();
+
   const char *action = copy ? "insert" : "insert_no_copy";
   text_adapter_action(action, pd, emoji->bytes);
+
+  // If text_adapter_action failed, the message is set but the view is already
+  // hidden. Print to stderr in that case.
+  if (pd->message != NULL) {
+    g_warning("%s\n", pd->message);
+  }
 
   // View is hidden and we cannot get it back again. We must exit at this point.
   return MODE_EXIT;
