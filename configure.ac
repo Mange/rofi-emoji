@@ -1,4 +1,4 @@
-AC_INIT([rofi-emoji], [4.1.0], [https://github.com/Mange/rofi-emoji],[],[https://github.com/Mange/rofi-emoji/issues])
+AC_INIT([rofi-emoji], [4.2.0], [https://github.com/Mange/rofi-emoji],[],[https://github.com/Mange/rofi-emoji/issues])
 
 # autoconf-archive is required; if AX_ macros are not found, fail with a message.
 m4_pattern_forbid([^AX_])

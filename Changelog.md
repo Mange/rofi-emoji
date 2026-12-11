@@ -1,5 +1,13 @@
 # Development Version
 
+Nothing yet.
+
+# Version 4.2.0 (2026-12-11)
+
+This version contains a minor breaking change in how searches are performed.
+Due to the small nature of the change, I have decided to not bump the major
+version number.
+
 ## Breaking changes
 
 - Group and subgroup searches have changed behaviors.
